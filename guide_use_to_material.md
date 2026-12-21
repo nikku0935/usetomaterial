@@ -459,9 +459,14 @@ was made*, or *what shape it was*.
 ### Trap 1: a capacity with no medium
 
 A swelling or water-holding figure is only meaningful for the liquid it
-was measured in. Superabsorbent gels are widely reported to hold far
-less in salty solutions than in distilled water *(conf: low, prior
-knowledge, find a primary source before you rely on it)*. This pad
+was measured in. Superabsorbent gels hold far less in salty solutions than in
+distilled water. **Measured example (sourcing pass, 21 December
+2026):** a polyacrylate–bentonite composite absorbed **1002 g/g in
+water but 77 g/g in 0.9% NaCl**, about 13× less, and 30 g/g in 0.9%
+CaCl₂ (Kalaleh, Tally and Atassi, arXiv:1311.6445; one composite, a
+preprint; `conf: high` for the numbers as read). **Alginate in a
+fertiliser solution was not measured by anything found**: the
+direction is confirmed, the size for alginate is not. This pad
 carries fertiliser salts and sits on damp soil, so the figure that
 matters is capacity **in a nutrient solution**, not in pure water.
 
@@ -537,7 +542,7 @@ record **cannot be filed without them**. Candidate materials to seed
 | **starch gel** | heat-gelatinise, then cool | starch source, concentration, ageing time | gels change over days as they age |
 | **crosslinked cellulose derivative** | chemical or physical crosslinking | derivative, crosslinker, degree of substitution | the crosslinker may fail the end-of-life or non-toxic requirement |
 | **polyvinyl alcohol (PVA)** | freeze–thaw cycles | concentration, number of cycles | how it breaks down in soil is unclear |
-| *polyacrylate "water crystals" — the comparator* | chemical crosslinking | supplier grade, medium | widely described as not biodegradable; check against `end_of_life` |
+| *polyacrylate "water crystals" — the comparator* | chemical crosslinking | supplier grade, medium | one soil study found backbone degradation of 0.12–0.24% per 6 months (Wilske 2014, `conf: high`); one product |
 
 `opex_score(route)` scores the cost to **run** each route out of 10
 from heat, solvents, crosslinker, and batch versus continuous. Not
@@ -662,7 +667,7 @@ nutrient_solution_ec     CANNOT_EVALUATE (target is null)
 | Polymer structure and properties, free and excellent | [PSLC Macrogalleria](https://pslc.ws/macrog/index.htm) |
 | Arrays and tables | [NumPy beginners](https://numpy.org/doc/stable/user/absolute_beginners.html) · [pandas 10 minutes](https://pandas.pydata.org/docs/user_guide/10min.html) |
 | Compostability standards | **AS 4736** (industrial) vs **AS 5810** (home) in Australia, **EN 13432** in the EU — [Standards Australia](https://www.standards.org.au/) |
-| Hydrogel swelling and release kinetics | **not sourced yet.** Search for the names *Korsmeyer–Peppas* and *Ritger–Peppas*, find a primary reference, and add it here |
+| Hydrogel swelling and release kinetics | Ritger & Peppas 1987, *J Control Release* 5:23–36 ([doi:10.1016/0168-3659(87)90034-4](https://doi.org/10.1016/0168-3659(87)90034-4), non-swellable devices) and 5:37–42 ([doi:10.1016/0168-3659(87)90035-6](https://doi.org/10.1016/0168-3659(87)90035-6), **swellable devices: read this one for gels**), both confirmed via Crossref |
 
 ---
 
@@ -928,7 +933,7 @@ The objective arrives later and silently contradicts the choice.
 
 ### How we do it
 
-Four **verified** accessions for making and tuning alginate, all from
+Six **verified** accessions for making and tuning alginate, all from
 *Azotobacter vinelandii*. Each was fetched from the UniProt REST API on
 21 December 2026 and every entry is *reviewed*:
 
@@ -938,6 +943,8 @@ Four **verified** accessions for making and tuning alginate, all from
 | `alg44` | P94200 | 389 | alginate biosynthesis protein |
 | `algG` | P70805 | 525 | mannuronan C5-epimerase (periplasmic) |
 | `algE4` | Q44493 | 553 | mannuronan C5-epimerase AlgE4 (EC 5.1.3.37) |
+| `algE1` | Q44494 | 1403 | mannuronan C5-epimerase AlgE1 |
+| `algE6` | Q9ZFH0 | 874 | mannuronan C5-epimerase AlgE6 |
 
 Re-fetch them yourself in the prompt below. An accession is a claim,
 not a fact.
@@ -945,10 +952,14 @@ not a fact.
 **The epimerases are the lever.** Mannuronan C5-epimerases convert
 mannuronate units in the chain to guluronate, which changes how the
 alginate gels with calcium. Which epimerase makes which block pattern
-differs between family members, and reviews flatten it. *I recall that
-AlgE4 mostly makes alternating blocks and not long guluronate blocks,
-but that is prior knowledge (conf: low). Check the original papers; do
-not assume.*
+differs between family members, and reviews flatten it. **Sourcing
+pass finding (`conf: med`, search summaries, none read individually):
+AlgE4 almost exclusively makes alternating MG blocks, whereas AlgE1,
+AlgE2, AlgE5 and AlgE6 make G-blocks** (AlgE6 can also convert MG
+blocks into G-blocks; the sources disagree on G-block length). So
+**AlgE4 is probably the wrong lever if the pad wants G-blocks**, which
+is why AlgE1 and AlgE6 are in the table. Read the original papers
+before choosing an epimerase.
 
 Candidate hosts, to be scored (properties are `conf: low` until you
 fetch sources):
@@ -989,7 +1000,8 @@ Build Stage 3: pathway, genes and hosts, for the succulent gel pad.
 
 1. tools/use_to_material/design/pathway.py
    The alginate route in Azotobacter vinelandii: alg8 (P94199), alg44
-   (P94200), algG (P70805) and algE4 (Q44493).
+   (P94200), algG (P70805), algE4 (Q44493), algE1 (Q44494) and algE6
+   (Q9ZFH0).
    Write a verification script that FETCHES each accession from the
    UniProt REST API (https://rest.uniprot.org/uniprotkb/<acc>.json)
    and checks organism, length and protein name against what we
@@ -1001,7 +1013,8 @@ Build Stage 3: pathway, genes and hosts, for the succulent gel pad.
    mutation is used yet, say so. Save the fetched records to data/ so
    the check is reproducible.
    Do NOT state which AlgE member makes which block pattern as fact:
-   record it as conf: low and require a primary source.
+   record it as conf: med (search summaries) and require the original
+   papers to be read before it is upgraded.
 
 2. tools/use_to_material/design/hosts.py
    Rank A. vinelandii, P. aeruginosa, E. coli and seaweed-derived
@@ -1043,7 +1056,7 @@ and show me.
 
 ### What good looks like
 
-Four accessions verified, a gap with named mitigations (each labelled
+Six accessions verified, a gap with named mitigations (each labelled
 biological or not), and a host ranking that visibly changes when you
 change the biosafety weight.
 
@@ -1327,8 +1340,9 @@ reported. **It decides nothing.**
 
 ### The strain, as something you could order
 
-Only if the stop rule routes there. The constructs use the four genes
-(`alg8` P94199, `alg44` P94200, `algG` P70805, `algE4` Q44493) in
+Only if the stop rule routes there. The constructs use the genes
+(`alg8` P94199, `alg44` P94200, `algG` P70805, and the epimerase chosen
+from `algE4` Q44493, `algE1` Q44494 or `algE6` Q9ZFH0) in
 *A. vinelandii*, with **ranked interventions**, each declaring whether
 it is published for this purpose, published for a related one, derived
 from our own model, or merely **proposed**.
@@ -1364,7 +1378,7 @@ succulent gel pad.
    - the first branch must be "cancel the strain work"
 
 2. tools/use_to_material/design/strain.py
-   CONSTRUCT: the four genes with accessions.
+   CONSTRUCT: the genes with accessions, including the chosen epimerase.
    INTERVENTIONS: ranked moves, each with a provenance class --
    published_for_this / published_related / model_derived / proposed.
    ORDER: the recommended sequence.

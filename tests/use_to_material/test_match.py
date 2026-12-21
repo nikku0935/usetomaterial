@@ -111,6 +111,7 @@ def test_choose_cli_writes_a_report_with_the_honest_gaps(tmp_path):
     assert "nutrient_solution_ec" in text
     assert "soak" in text.lower()          # the incumbent check is reported
     assert "13.9" in text                  # the release-shape result is reported
+    assert "## Sourced evidence" in text   # what the sourcing pass found, and did not
     # nothing may pass: no values were seeded
     assert "PASS" not in text.split("## Screen")[1].split("##")[0]
 

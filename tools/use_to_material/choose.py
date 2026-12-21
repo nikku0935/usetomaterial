@@ -9,7 +9,7 @@ import argparse
 from pathlib import Path
 
 from . import match, materials
-from .design import process, release
+from .design import process, release, sourced_records
 from .design import requirements_model as rm
 from .spec import SpecError, load_spec
 
@@ -81,6 +81,20 @@ def build_report(spec_name: str, include_incumbent: bool) -> str:
         "",
         f"Candidate back-edge to Stage {inc['candidate_back_edge']['stage']}: "
         f"{inc['candidate_back_edge']['requirement']} (value: not set).",
+        "",
+        "## Sourced evidence",
+        "",
+        "From the 21 December 2026 sourcing pass (full report: results/sourcing_pass_2026-12-21.md). "
+        "No spec target was changed by it.",
+        "",
+        "| finding | conf | checked by |",
+        "|---|---|---|",
+    ]
+    for e in sourced_records.EVIDENCE:
+        out.append(f"| `{e['id']}` ({e['requirement']}) | {e['conf']} | {e['verified_via']} |")
+    out += [
+        "",
+        "Not found: " + ", ".join(f"`{nf['item']}`" for nf in sourced_records.NOT_FOUND) + ".",
         "",
     ]
     return "\n".join(out)

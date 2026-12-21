@@ -20,6 +20,14 @@ WHY THIS MODULE EXISTS (the shape test)
     approximation, normally quoted for the first part of release. It is the
     right first check, not a prediction.
 
+    Sourcing pass 2026-12-21 (see design/sourced_records.py): the exponents
+    n = 0.5 (Fickian) and n = 1.0 (relaxation-controlled, i.e. zero-order)
+    are supported for thin films by a Europe PMC table note (conf: med). The
+    originals are Ritger & Peppas 1987, J Control Release 5:23-36 and 5:37-42
+    (the second is for SWELLABLE devices, the relevant one for gels). The
+    geometry-specific values 0.45 and 0.43 conflict across sources and are NOT
+    used here.
+
 THE INCUMBENT CHECK
     Run the model on the thing that already works. Manual watering today is
     42 mL every 21 days: 2.0 mL/day on average, INSIDE the window, but it

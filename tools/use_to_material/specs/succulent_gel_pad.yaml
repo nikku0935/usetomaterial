@@ -33,7 +33,7 @@ requirements:
     hard: true
     source: none supplied
     conf: low
-    note: NOT SET. No source or value was supplied, so none is invented. User to supply.
+    note: NOT SET. No source or value was supplied, so none is invented. User to supply. Sourcing pass 2026-12-21 found only general benchmarks (UF/IFAS says irrigation water above 1.5 to 2.0 dS/m is elevated, and Sedum growth was cut at 5 mS/cm irrigation), none specific to a succulent or to a released pad solution. See results/sourcing_pass_2026-12-21.md. Target stays null.
 
   - id: non_toxic_indoor
     description: safe around children and pets if touched or chewed
@@ -43,7 +43,7 @@ requirements:
     hard: true
     source: none supplied
     conf: low
-    note: qualitative requirement from the brief. Which standard or test defines "pass" is not supplied; do not claim compliance without one.
+    note: qualitative requirement from the brief. Which standard or test defines "pass" is not supplied; do not claim compliance without one. Sourcing pass 2026-12-21 found EFSA food-additive opinions for alginate and agar only. They do not cover a finished pad, chewing or pets.
 
   - id: end_of_life
     description: breaks down in soil with no persistent microplastic or polymer residue
@@ -53,7 +53,7 @@ requirements:
     hard: true
     source: none supplied
     conf: low
-    note: qualitative requirement from the brief. No test method or breakdown timescale supplied.
+    note: qualitative requirement from the brief. No test method or breakdown timescale supplied. Sourcing pass 2026-12-21 found EN 17033 (mulch films, 90 percent in 2 years, tested by ISO 17556) as a model for what pass could mean (conf med), not defined for this pad. Polyacrylate backbone degraded 0.12 to 0.24 percent per 6 months in one soil study (Wilske 2014, conf high).
 
   - id: mold_free_shelf_life
     description: months a sealed pad stays free of mould before use

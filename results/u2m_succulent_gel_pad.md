@@ -17,7 +17,7 @@
 
 ## Requirements that cannot be evaluated
 
-- `nutrient_solution_ec` (hard): CANNOT_EVALUATE. NOT SET. No source or value was supplied, so none is invented. User to supply.
+- `nutrient_solution_ec` (hard): CANNOT_EVALUATE. NOT SET. No source or value was supplied, so none is invented. User to supply. Sourcing pass 2026-12-21 found only general benchmarks (UF/IFAS says irrigation water above 1.5 to 2.0 dS/m is elevated, and Sedum growth was cut at 5 mS/cm irrigation), none specific to a succulent or to a released pad solution. See results/sourcing_pass_2026-12-21.md. Target stays null.
 - `mold_free_shelf_life` (soft): CANNOT_EVALUATE. NOT SET. No value supplied, so none is invented.
 - `cost_per_pad` (soft): CANNOT_EVALUATE. NOT SET. No value or currency supplied, so none is invented.
 
@@ -35,3 +35,22 @@ Delivered water = 56 mL over 28 days; window 2.0-3.0 mL/day.
 Manual watering (42 mL every 21 days) averages 2.00 mL/day, inside the 2.0-3.0 mL/day window. But it arrives as one pulse followed by a dry spell (soak-and-dry), and succulents are normally watered that way (conf: low). A window defined only on AVERAGE rate cannot tell a damp-all-the-time pad from a soak-and-dry routine.
 
 Candidate back-edge to Stage 0: how long the soil is allowed to stay wet (soil dry-down) (value: not set).
+
+## Sourced evidence
+
+From the 21 December 2026 sourcing pass (full report: results/sourcing_pass_2026-12-21.md). No spec target was changed by it.
+
+| finding | conf | checked by |
+|---|---|---|
+| `iowa_wet_dry` (release_rate (and the candidate Stage 0 soil dry-down requirement)) | high | page_read |
+| `ufifas_ec_thresholds` (nutrient_solution_ec) | high | page_read |
+| `hooks_niu_sedum_salinity` (nutrient_solution_ec) | med | page_read |
+| `kalaleh_salt_swelling` (water_payload (capacity) and Stage 1 Trap 1) | high | page_read |
+| `wilske_polyacrylate_biodegradation` (end_of_life) | high | api |
+| `efsa_alginate_food_additive` (non_toxic_indoor) | high | api |
+| `efsa_agar_food_additive` (non_toxic_indoor) | high | api |
+| `ritger_peppas_exponents` (release model shape (design/release.py)) | med | api |
+| `alge_block_patterns` (Stage 3 pathway and Stage 4 arms) | med | search_summary |
+| `en17033_iso17556` (end_of_life) | med | search_summary |
+
+Not found: `plant_demand_ml_per_day`, `ceiling_factors`, `succulent_ec_limit`, `alginate_in_fertiliser_solution`, `finished_pad_toxicity`, `shelf_life_and_cost`, `ritger_peppas_geometry_values`.
