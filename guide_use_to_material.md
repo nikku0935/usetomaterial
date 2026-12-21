@@ -1,8 +1,8 @@
 # Use-to-Material — the student guide
 
-**From "I want a protective foam for fruit" to a gene you could order,
-in six stages, on a laptop — with the exact prompts to paste into
-Claude Code at each step.**
+**From "I want a gel pad that waters and feeds my indoor succulents for
+2–4 weeks" to a gene you could order, in six stages, on a laptop — with
+the exact prompts to paste into Claude Code at each step.**
 
 ---
 
@@ -15,14 +15,15 @@ the end you will have:
 - a tool that turns **any** stated use into numbered requirements and
   then into candidate materials, a process, a polymer grade, a
   pathway and a strain;
-- a defensible answer for protective fruit foam;
+- a defensible answer for a slow-release succulent gel pad;
 - **a decisive experiment with its stop rule written both ways**;
 - and a record of the places where the tool proved its own earlier
   answer wrong — which is the part that will get you a supervisor.
 
-> **Version 1 of this tool reached a confident conclusion about the
-> leading material and it was wrong by a factor of ten. It had 178
-> passing tests at the time.** This guide is built around why.
+> **In the earlier fruit-foam project, version 1 of this tool reached a
+> confident conclusion about the leading material and it was wrong by a
+> factor of ten. It had 178 passing tests at the time.** This guide is
+> built around why. (See *Where this guide came from*.)
 
 **Companion documents.** The pitch is `docs/brief_use_to_material.md`.
 The task-by-task build order is
@@ -34,24 +35,25 @@ and *what to type*.
 
 ## The one idea
 
-Version 1 was a chain of fourteen links. Some links **computed** a
-number; others **recorded** one.
+The earlier fruit-foam version was a chain of fourteen links. Some
+links **computed** a number; others **recorded** one.
 
 **Every link that computed worked. Nearly every error came from a link
 that recorded.**
 
-| what broke | what kind of link it was |
+| what broke in the fruit-foam project | what kind of link it was |
 |---|---|
 | PHA's best foam filed as 625 kg/m³ | recorded a value with no slot for *how* it was achieved |
 | the headline gap quoted as 10.4× | recorded a requirement the spec itself flagged as a guess |
 | five of eight literature mutations were other organisms' | recorded a fact without checking it against the sequence |
 | a structure-model index read as a sequence index | recorded an assumed mapping between two tools |
 
-And every win came from being forced to produce a number that could
-contradict itself: a melt-strength hypothesis refuted by its own
-arithmetic; a comonomer window found by inverting a density
+And every win in that project came from being forced to produce a
+number that could contradict itself: a melt-strength hypothesis refuted
+by its own arithmetic; a comonomer window found by inverting a density
 requirement; a model-based filter exposed as useless the moment it was
-calibrated.
+calibrated. The succulent pad is built to get the same kind of win: its
+first one, a release-shape check, is in Stage 1.
 
 > **A stored fact is a liability. A derived one is an asset.**
 
@@ -76,11 +78,11 @@ the second.
 
 | stage | what it does | why it sits there |
 |---|---|---|
-| **0 FRAME** | turn the use into numbered requirements **with bands**, and say what you are minimising | in v1 the cost objective arrived at stage 3 and immediately changed the host and the comonomer |
-| **1 SELECT** | choose a material **and its process together** | a material with no process is not a candidate — the single biggest change from v1 |
-| **2 INVERT** | requirement → foam → polymer → monomer → flux | the only part of v1 that caught its own mistake. Make it longer, not shorter |
+| **0 FRAME** | turn the use into numbered requirements **with bands**, and say what you are minimising | in the fruit-foam project the cost objective arrived at stage 3 and immediately changed the host and the comonomer |
+| **1 SELECT** | choose a gel **and its process and medium together** | a capacity with no medium, or a gel with no process, is not a candidate |
+| **2 INVERT** | requirement → release shape → gel network → polymer → enzyme → flux | where the arithmetic finds what actually binds. Make it longer, not shorter |
 | **3 LOCATE** | pathway, genes, host — weighted by stage 0's objective | |
-| **4 DESIGN** | **calibrate, then** filter and rank | note the order. v1 ranked first, then found its filter passed 92% of everything |
+| **4 DESIGN** | **calibrate, then** filter and rank | note the order. Ranking first and finding afterwards that the filter passes almost everything is the failure this stage prevents |
 | **5 COMMIT** | a decisive experiment, stop rule written **first** | |
 
 ---
@@ -229,11 +231,6 @@ file prevents most of the errors in this guide.
 **Files you will create:** `tools/use_to_material/spec.py`,
 `tools/use_to_material/design/requirements_model.py`,
 `tools/use_to_material/specs/succulent_gel_pad.yaml`
-
-> **Heads-up:** Stage 0 now uses the **succulent gel pad** use case.
-> Stages 1 onward in this guide were written around the original
-> *fruit foam* case (EPS, Gibson–Ashby, density caps), so their
-> examples and numbers will not match until they are converted too.
 
 ### What we are doing
 
@@ -440,212 +437,246 @@ release window             = 2.0 .. 3.0 mL/day (design rate 2.00, inside=True)
 `tools/use_to_material/match.py`,
 `tools/use_to_material/choose.py`,
 `tools/use_to_material/design/process.py`,
-`tools/use_to_material/design/targets.py`
+`tools/use_to_material/design/release.py`
 
-> **This is where version 1 was wrong by a factor of ten.** Read the
-> whole stage before writing any of it.
+> **Read the whole stage before writing any of it.** The three traps
+> below were learned the hard way in the earlier fruit-foam project (see
+> *Where this guide came from*). Here they are designed out in advance.
+> **Nothing in this stage has been run yet**: every property value you
+> file must come from a source you fetched, or stay `null`.
 
 ### What we are doing
 
-Choosing a material **and the process that makes it** at the same
-time, because one without the other is not a candidate.
+Choosing a gel material **and the process that makes and loads it** at
+the same time, because one without the other is not a candidate.
 
 ### How it is done today
 
-A materials table lists the best reported value for each property.
-Density, strength, cost. No column for *how* that value was achieved.
+A materials table lists the best reported water uptake (grams of water
+per gram of polymer). No column for *what the water was*, *how the gel
+was made*, or *what shape it was*.
 
-### The 625 kg/m³ error, in full
+### Trap 1: a capacity with no medium
 
-v1 recorded PHA's best foam density as **625 kg/m³** and declared a
-**10.4× gap** to the requirement. That killed PHA as a candidate.
+A swelling or water-holding figure is only meaningful for the liquid it
+was measured in. Superabsorbent gels are widely reported to hold far
+less in salty solutions than in distilled water *(conf: low, prior
+knowledge, find a primary source before you rely on it)*. This pad
+carries fertiliser salts and sits on damp soil, so the figure that
+matters is capacity **in a nutrient solution**, not in pure water.
 
-That figure is real. It is the record for scCO₂-assisted **extrusion**
-of PHBV, from a real paper about a real polymer. But bead-foaming a
-different comonomer of the same family reaches an expansion ratio
-above 20 — **62.5 kg/m³**. The real gap was **0.9×**.
+A distilled-water record, filed with no medium, looks like a strong
+candidate and is quietly the wrong number. **Nothing about it is
+false. The table just has no column to check it against.**
 
-**Nothing about the 625 was false. The table simply had no column for
-the process, so there was nothing to check it against.**
+Fix: every capacity or release record **must** name its medium, its
+electrical conductivity (EC), its temperature, the process that made
+the gel, and the time it was measured at. A record cannot be filed
+without them.
 
-Note also that the *cheapest* PHA process and the *best* PHA process
-are not the same process. Reporting only one is how v1 went wrong.
+### Trap 2: two numbers from two different gels
 
-### The second instance of the same bug
+A release rate from a thin film in air (paper A) and a water capacity
+from a bead in water (paper B), read as if they described one pad.
+Release behaviour depends on geometry and thickness; capacity depends
+on the medium. The fix is a `PAIRED_RECORDS` structure and a
+`pair_or_refuse()` function: a release figure may only be used with the
+geometry it was measured at, and otherwise the function **refuses**.
 
-It happened again, with starch. A density of **22 kg/m³** from a
-patent was paired with a strength of **80–95 kPa** from a USDA study
-— whose own note said those foams were **2–3× denser than EPS**. Two
-numbers from two different materials, read as one material.
+### Trap 3: the release model must pass the shape test
 
-The fix is a `PAIRED_RECORDS` structure and a `derate_strength()`
-function: a strength figure may only be used with the density it was
-measured at, or it must be derated. Starch at a real 22 kg/m³ gives
-**39.9–47.3 kPa** — which clears the 24.5 kPa transit requirement and
-**fails** the 73.6 kPa creep-safe one.
-
-### The third: the mechanics model rejected the incumbent
-
-Gibson–Ashby **open-cell** collapse:
-
-```
-σ*/σ_ys = C (ρ*/ρs)^1.5          C ≈ 0.3
-```
-
-EPS at 15 kg/m³ → **20.5 kPa**, below the 24.5 kPa requirement. The
-model says the material fruit is *actually packed in today* does not
-work. That is a model failure, not a finding.
-
-Cause: EPS is **closed-cell**, and the open-cell form omits face
-stretching, which is linear in relative density and dominates at low
-density. The closed-cell form:
+The simplest model of a gel releasing water by diffusion is **Fickian**:
+the fraction released grows as the square root of time. Run the
+arithmetic on this pad's own numbers (delivered water over 28 days is
+2.0 mL/day × 28 = 56 mL):
 
 ```
-σ*/σ_ys = C1 φ^1.5 (ρ*/ρs)^1.5 + C2 (1−φ)(ρ*/ρs) + (p0 − p_atm)/σ_ys
+released(t) = 56 × (t / 28)^0.5            mL
+day-1 total = 56 / √28                     = 10.6 mL      (ceiling is 3 mL/day)
+rate(t)     = 28 / √(28 t)                 mL/day
+rate = 3 mL/day (the ceiling) at t = 28/9  = 3.1 days
+rate = 2 mL/day (the demand)  at t = 28/4  = 7.0 days
 ```
 
-gives **80.6 kPa**, agreeing with the published 70–90 kPa. The
-open-cell form **understates by 3.9×**.
+A pad that releases purely by diffusion is **above the rot-safe
+ceiling for the first 3.1 days and below the plant's demand after day
+7.0**. It sits inside the 2–3 mL/day window for **3.9 of 28 days —
+13.9% of its life.** What the plant needs is closer to **zero-order**
+release (a constant rate), and a gel's own diffusion will not give you
+that. This is an idealisation (the square-root law is an early-time
+approximation, *conf: low*), but it is the right first check: **if your
+release model cannot tell these two shapes apart, it cannot screen
+anything.**
 
-> **Rule learned:** use the open-cell form to set a conservative
-> *target*; never to *screen* a closed-cell foam. And always run your
-> mechanics model on the incumbent first. If it rejects the thing that
-> already works, the model is wrong.
+### The incumbent check
+
+The EPS lesson, translated: **run your model on the thing that already
+works.** Manual watering today is, say, 42 mL every 21 days. That is
+2.0 mL/day on average, inside the window. But it arrives as one pulse,
+followed by a dry spell, and succulents are normally watered that way
+because their roots rot in soil that stays wet *(conf: low)*.
+
+A steady 2–3 mL/day pad may keep the soil damp *all the time*, which is
+not what manual watering does. **A window defined only on average rate
+cannot tell a damp-all-the-time pad from a soak-and-dry routine.** If
+your model accepts both, it cannot see the thing that matters most for
+this plant. That is a candidate **back-edge to Stage 0**: a requirement
+on how long the soil is allowed to stay wet. Do not invent its value.
 
 ### How we do it
 
-A `PROCESSES` / `ROUTES` table where every density record names its
-process, its cell structure, its temperature and its caveat — and a
-record **cannot be filed without a process**.
+A `PROCESSES` / `RECORDS` table where every capacity or release record
+names its process, medium, EC, geometry, temperature and caveat, and a
+record **cannot be filed without them**. Candidate materials to seed
+(properties stay `null` until you fetch a source):
 
-| material | lightest foam | by what process | cost to run | meets 66.7? |
-|---|---:|---|---:|---|
-| **thermoplastic starch** | 22 kg/m³ | water-blown twin-screw extrusion | **1.8/10** | yes |
-| **PHA, as P(3HB-co-4HB)** | 62.5 kg/m³ | scCO₂ bead foam, batch | 6.5/10 | yes |
-| **PLA** | 30 kg/m³ | steam-chest bead moulding | 6.8/10 | yes |
-| *EPS — incumbent* | *15 kg/m³* | *steam-chest* | *6.8/10* | — |
+| material | how it gels (the process) | what you must record | worry to check *(conf: low)* |
+|---|---|---|---|
+| **calcium alginate** | ionic gelation with a calcium salt | alginate source and M/G ratio, Ca²⁺ dose, bead or disc, medium | gel strength depends on composition; may weaken in salty media |
+| **agar** | heat to dissolve, then cool to set | concentration, heating temperature, medium | needs heat to make; thermal limits in use |
+| **starch gel** | heat-gelatinise, then cool | starch source, concentration, ageing time | gels change over days as they age |
+| **crosslinked cellulose derivative** | chemical or physical crosslinking | derivative, crosslinker, degree of substitution | the crosslinker may fail the end-of-life or non-toxic requirement |
+| **polyvinyl alcohol (PVA)** | freeze–thaw cycles | concentration, number of cycles | how it breaks down in soil is unclear |
+| *polyacrylate "water crystals" — the comparator* | chemical crosslinking | supplier grade, medium | widely described as not biodegradable; check against `end_of_life` |
+
+`opex_score(route)` scores the cost to **run** each route out of 10
+from heat, solvents, crosslinker, and batch versus continuous. Not
+capital cost.
 
 ### ▶ Paste into Claude Code
 
 ```text
 Read CLAUDE.md. Continue the use-to-material tool. Test-first.
 
-Build Stage 1: materials and processes chosen TOGETHER.
+Build Stage 1: materials and processes chosen TOGETHER, for the
+succulent gel pad (spec: succulent_gel_pad).
 
 1. tools/use_to_material/design/process.py
-   A PROCESSES table and a ROUTES table. Every density record MUST
-   carry: process name, density_kgm3, cell structure (open/closed),
-   temperature, the basis (what paper or product it comes from), a
-   caveat field, and a source. Make it impossible to add a density
-   without a process -- raise if the process key is missing.
-   opex_score(route) scores cost to RUN out of 10 from inputs, heat,
-   pressure and batch-vs-continuous. Not capital cost.
+   A PROCESSES table and a RECORDS table. Every capacity or release
+   record MUST carry: process name, medium (e.g. distilled water or
+   nutrient solution), medium EC, temperature, geometry (bead, disc,
+   film) with thickness, time of measurement, the basis (what paper or
+   product it comes from), a caveat field, and a source. Make it
+   impossible to file a record without a process or a medium -- raise
+   if either key is missing.
+   opex_score(route) scores cost to RUN out of 10 from heat, solvents,
+   crosslinker and batch-vs-continuous. Not capital cost.
 
-   Seed it with:
-   - thermoplastic starch, water-blown twin-screw extrusion, 22 kg/m3
-   - PHA P(3HB-co-4HB), scCO2 bead foam batch, 62.5 kg/m3
-   - PLA, steam-chest bead moulding, 30 kg/m3 (Synbra BioFoam E-PLA)
-   - EPS, steam-chest, 15 kg/m3, the incumbent
+   Seed the MATERIALS and PROCESSES: calcium alginate (ionic gelation),
+   agar (thermal gelation), starch gel, crosslinked cellulose
+   derivative, PVA freeze-thaw, and polyacrylate water crystals as the
+   COMPARATOR. Leave every property value null with conf: low unless
+   you FETCH a primary source this session. Do not invent a number.
 
-   In the module docstring, record this failure in full: version 1 of
-   this tool filed PHA's best foam as 625 kg/m3 and declared a 10.4x
-   gap. 625 is the record for scCO2-assisted EXTRUSION of PHBV; bead
-   foaming reaches an expansion ratio over 20, i.e. 62.5 kg/m3. The
-   real gap was 0.9x. Nothing about 625 was false -- the table had no
-   column for the process.
+   In the module docstring, record this trap in full: a water capacity
+   measured in distilled water and filed with no medium looks like a
+   strong candidate and is the wrong number for a pad that carries
+   fertiliser salts. Nothing about the record is false -- the table had
+   no column for the medium.
 
-2. tools/use_to_material/design/targets.py
-   Gibson-Ashby foam mechanics.
-   - collapse_stress(solid_yield_mpa, foam_density, solid_density, c)
-     open-cell: sigma*/sigma_ys = C (rho*/rho_s)^1.5, C = 0.3
-   - collapse_stress_closed(...) with C1=0.3, C2=0.4, phi=0.7, adding
-     the face-stretching term (linear in relative density) and the gas
-     pressure term
-   - collapse_stress_auto(material, ...) which looks up the cell
-     structure and RAISES KeyError if it is unknown -- never guess
-   - sanity_check_incumbent(): run both forms on EPS at 15 kg/m3 and
-     compare against the published 70-90 kPa. Report the
-     understatement factor.
-   - PAIRED_RECORDS and derate_strength(): a strength figure may only
-     be used with the density it was measured at. Seed with the starch
-     case: 22 kg/m3 comes from patent US7638560B2, while the 80-95 kPa
-     figure comes from a USDA study whose own note says those foams
-     were 2-3x denser than EPS. Deriving starch's strength AT 22 kg/m3
-     must give roughly 40-47 kPa.
+2. tools/use_to_material/design/release.py
+   Release-kinetics models, each returning delivered mL over time.
+   - fickian(total_ml, duration_days): fraction = (t/T)^0.5
+   - zero_order(total_ml, duration_days): constant rate
+   - power_law(total_ml, duration_days, n): fraction = (t/T)^n
+     (Korsmeyer-Peppas form; label n = 0.5 as the Fickian case)
+   - rate(model, t) in mL/day
+   - time_in_window(model, lower=2.0, upper=3.0, total_ml=56,
+     duration_days=28) -> days and fraction of life inside the window,
+     taking lower and upper from requirements_model.release_window()
+   - sanity_check_incumbent(): manual watering of 42 mL every 21 days.
+     Report its AVERAGE rate and whether it falls in the window, and
+     state plainly that an average-rate window cannot distinguish a
+     soak-and-dry routine from a constantly damp pad. Mark this as a
+     candidate back-edge to Stage 0 and do NOT invent a value for it.
+   - PAIRED_RECORDS and pair_or_refuse(release_record, capacity_record):
+     a release figure may only be used with the geometry and thickness
+     it was measured at; refuse when they differ, and refuse when the
+     mediums differ.
 
 3. tools/use_to_material/materials.py, match.py, choose.py
    Load a material library, check each material against each spec
    requirement, and print a table of pass/fail with an evidence grade
-   (measured / unknown_feasible / unknown). Allow "unknown" to pass
-   as unknown_feasible IF the material is documented as foamable at
-   all, even for another application -- but never silently.
+   (measured / unknown_feasible / unknown). A requirement whose target
+   is null (nutrient_solution_ec, mold_free_shelf_life, cost_per_pad)
+   must report CANNOT_EVALUATE, never pass. Allow "unknown" to pass as
+   unknown_feasible only if the material is documented as forming a
+   gel at all, even for another application -- but never silently.
    choose.py is a CLI: --spec, --out, --include-incumbent.
 
-Tests to write: EPS open-cell must FAIL the requirement and
-closed-cell must PASS and land inside 70-90 kPa; collapse_stress_auto
-must raise for an unknown cell structure; derate_strength on starch
-must not return the undierated 80-95 kPa. Run pytest and show me.
+Tests to write: filing a record with no medium must raise;
+time_in_window(fickian) must be 3.89 days (13.9%) within 1%, and
+time_in_window(zero_order) must be 28 days; the first-day Fickian
+release must be 10.58 mL within 1%; pair_or_refuse must refuse
+mismatched geometry; a null target must return CANNOT_EVALUATE. Run
+pytest and show me.
 ```
 
 ### How to verify your output
 
 ```bash
-python -m tools.use_to_material.choose --spec fruit_foam \
-    --out results/u2m_fruit_foam.md --include-incumbent
-pytest tests/use_to_material/test_process.py tests/use_to_material/test_closed_cell.py -v
+uv run python -m tools.use_to_material.choose --spec succulent_gel_pad \
+    --out results/u2m_succulent_gel_pad.md --include-incumbent
+uv run pytest tests/use_to_material/test_process.py tests/use_to_material/test_release.py -v
 ```
 
-1. **Run the model on the incumbent.** EPS closed-cell must land in
-   70–90 kPa. If your model rejects EPS, your model is wrong — fruit
-   is packed in it today.
-2. **Try to file a density with no process.** It must raise.
-3. **Check the cheapest process and the best process are listed
-   separately.** For PHA they are different.
+1. **Do the Fickian arithmetic by hand once.** 56 ÷ √28 = 10.6 mL on
+   day 1. If your code disagrees, a unit or an exponent is wrong.
+2. **Try to file a capacity with no medium.** It must raise.
+3. **Run the incumbent check.** Manual watering must land at 2.0
+   mL/day on average, and the output must say what an average cannot
+   see.
+4. **Expect mostly `unknown`.** You seeded no numbers, so most cells
+   should read `unknown` or `CANNOT_EVALUATE`. A table full of confident
+   pass marks means numbers were invented.
 
 ### What good looks like
 
-```
-expanded polystyrene (EPS)         RULED OUT  5/7 passed  measured
-PHA / PHBV foam                    candidate  4/7 passed  unknown_feasible
-PLA foam                           candidate  6/7 passed  unknown_feasible
-thermoplastic starch foam          candidate  6/7 passed  unknown_feasible
-```
+The *shape* of the output, not the contents (the contents depend on
+what you can source):
 
-Three materials clearing every hard requirement — three more than v1
-had. EPS is "ruled out" on end-of-life, which is correct and is why
-you are doing this at all.
+```
+material                 hard reqs        evidence
+calcium alginate         ? / 5 evaluated  unknown_feasible
+agar                     ? / 5 evaluated  unknown_feasible
+...
+polyacrylate (comparator) end_of_life: see source   —
+nutrient_solution_ec     CANNOT_EVALUATE (target is null)
+```
 
 ### What failure looks like
 
 | symptom | what went wrong |
 |---|---|
-| one material has a huge gap and is dropped | check the **process** behind its record — this is the 625 bug |
-| the model rejects the incumbent | wrong cell-structure form; open-cell understates by ~3.9× |
-| a strength and a density from different papers | the paired-record bug; derate or discard |
-| only the best process listed | the cheapest and best are rarely the same |
-| everything passes | your requirements are too loose, or `unknown` is passing silently |
+| one material looks far better than the rest | check the **medium** behind its record — the distilled-water trap |
+| your release model only has a Fickian curve | it cannot see the zero-order shape the plant needs |
+| a release rate and a capacity from different papers | the paired-record bug; refuse or derate |
+| the table is full of passes | numbers were invented, or `unknown` is passing silently |
+| the incumbent check was skipped | you have not tested whether your model can see soak-and-dry |
+| a null target passed | `CANNOT_EVALUATE` was swallowed; a missing number must stay visible |
 
 ### Tutorials — Stage 1
 
 | topic | link |
 |---|---|
-| Polymer structure and properties, free and excellent | [PSLC Macrogalleria](https://pslc.ws/macrog/index.htm) · [crystallinity](https://pslc.ws/macrog/crystal.htm) |
-| Cellular solids, foams, Gibson–Ashby | [DoITPoMS teaching library](https://www.doitpoms.ac.uk/tlplib/index.php) — and the Gibson & Ashby text *Cellular Solids* for the equations |
-| Compression and density methods | **ASTM D1621**, **ASTM D1622** (search the designations) |
-| Compostability standards | **AS 4736** (industrial) vs **AS 5810** (home) in Australia, **EN 13432** in the EU — [Standards Australia](https://www.standards.org.au/) |
+| Polymer structure and properties, free and excellent | [PSLC Macrogalleria](https://pslc.ws/macrog/index.htm) |
 | Arrays and tables | [NumPy beginners](https://numpy.org/doc/stable/user/absolute_beginners.html) · [pandas 10 minutes](https://pandas.pydata.org/docs/user_guide/10min.html) |
+| Compostability standards | **AS 4736** (industrial) vs **AS 5810** (home) in Australia, **EN 13432** in the EU — [Standards Australia](https://www.standards.org.au/) |
+| Hydrogel swelling and release kinetics | **not sourced yet.** Search for the names *Korsmeyer–Peppas* and *Ritger–Peppas*, find a primary reference, and add it here |
 
 ---
 
 ## Stage 2 — INVERT
 
-**Files:** `tools/use_to_material/design/melt.py`,
-`tools/use_to_material/design/foam_physics.py`,
+**Files:** `tools/use_to_material/design/release.py` (extended),
+`tools/use_to_material/design/gel_network.py`,
 `tools/use_to_material/design/flux.py`,
 `tools/use_to_material/design/gap.py`
 
-> This was the strongest part of v1 and the only part that caught its
-> own mistake. **Make it longer, not shorter.**
+> Make this stage longer, not shorter. It is where a requirement turns
+> into something you can point an experiment at. **Everything here is
+> derived from the Stage 0 placeholders, so every number is `conf: low`
+> until Stage 5 measures it.**
 
 ### What we are doing
 
@@ -653,106 +684,97 @@ Running the requirement *downwards*, step by step, until it becomes a
 number about a molecule:
 
 ```
-66.7 kg/m³ and 73.6 kPa
-   → the solid polymer must reach 19.9 MPa
-   → the foam must be 94.7% air (expansion ratio Φ ≥ 18.7)
-   → the comonomer must sit in a WINDOW, 10–16 mol% 4HB
-   → molecular weight ≈ 1,000 kDa
-   → 4HB-CoA flux, and what PhaC will polymerise
+80 mL, delivered at 2–3 mL/day for 28 days
+   → release must be close to zero-order, not diffusion (Fickian is in window 13.9% of the time)
+   → something other than the gel's own diffusion must set the rate: a skin, a wick, or soil-driven transfer
+   → the gel network needs enough crosslinks to hold the water, and few enough to let it out at 2 mL/day
+   → for alginate, composition (the mannuronate/guluronate ratio) and calcium dose set the network
+   → the enzyme that creates guluronate: mannuronan C5-epimerase
+   → flux: sugar → GDP-mannuronate → polymer
 ```
 
 ### How it is done today
 
-Backwards: pick a polymer, measure it, then ask whether the
-application tolerates what you got. That works, but it cannot tell you
-what to *change*.
+Backwards: make a gel, measure how it behaves, then ask whether the
+plant tolerates it. That works, but it cannot tell you what to
+*change*.
 
-### Three things this stage found that nothing else could
+### Three things this stage will find, by arithmetic you can check
 
-**1. The comonomer is a window, not a maximum.** Below 10 mol% 4HB the
-usable foaming temperature range is two degrees wide. At 30 mol% the
-expansion ratio collapses below 6. Above ~50 mol% nothing foams at any
-temperature. **16 mol% is chosen over 10 mol% on running cost**:
-identical expansion, a ten-degree window instead of two, and it foams
-20–30 °C cooler.
+**1. The release shape is the problem, not the capacity.** Capacity is
+easy: 80 mL of water at an assumed 95% water content is a pad of about
+84 g (*conf: low*), and an 8 cm disc would be 80 ÷ (π × 4²) ≈ **1.6 cm
+thick**. A gel that is 90–99% water is routine *(conf: low)*. The shape
+is what fails: a diffusion-only pad is in the window for 3.9 of its 28
+days (Stage 1).
 
-**2. A hypothesis refuted by its own arithmetic.** The first attempt
-to set molecular weight argued from entanglement density — melt
-strength rises with entanglements per chain, so demand of PHBV what a
-foamable PLA has. **The numbers refuse the argument**: PHBV at 300 kDa
-already has two to six times more entanglements per chain than a PLA
-that foams to 30 kg/m³. If entanglement density set foamability, PHBV
-would foam *better*.
+**2. The Stage 0 design point has no margin.** Stage 0 sized the pad so
+it delivers exactly the plant's demand, the **lower edge** of the
+window. From the Stage 0 inputs: if usable-water efficiency is 25% lower than
+assumed (0.525), an 80 mL pad delivers 80 × 0.525 ÷ 28 = 1.5 mL/day and
+**starves** the plant. The fix is to
+**centre** the design point in the window:
 
-> **Keep the failed derivation in the code.** It is the reason the
-> project stopped chasing melt strength, and deleting it would let
-> someone chase it again.
+```
+centred rate    = (2.0 + 3.0) / 2 = 2.5 mL/day
+centred payload = 2.5 × 28 / 0.70 = 100 mL        (not 80)
+```
 
-**3. The binding constraint is not the one everybody assumed.** The
-strain that exists makes 12.6 mol% 4HB; the target is 16 mol%. The
-obvious story is "not enough 4HB". The computation says otherwise:
+At 100 mL the pad delivers 2.5 mL/day and keeps ±0.5 mL/day of room
+either way. **80 mL is the minimum. 100 mL is the design target.**
 
-| | foams at | window | crystallinity |
-|---|---|---:|---:|
-| **12.6 mol%** (what exists) | 116–122 °C | **6.6 °C** | 10.5% |
-| **16 mol%** (the target) | 100–110 °C | **10 °C** | 2.7% |
+**3. One model-refused check, kept on purpose.** The nutrient limit
+(`nutrient_solution_ec`) has `target: null`, so the tool **cannot
+evaluate** it. `binding_constraint()` must return `CANNOT_EVALUATE` for
+that branch, never a pass. A missing number you can see is safe.
 
-Both reach Φ = 20 against a requirement of 18.7, so **expansion was
-never in doubt**. What separates them is **1.19× the heat and a window
-1.5× narrower than the 8 °C a production line needs**. The biological
-ask survives — but as an operating-cost and robustness ask, which is
-exactly the objective Stage 0 set.
+> **Keep the failed derivation in the code.** The tempting argument is
+> *"make the pad bigger and it lasts longer."* The arithmetic refuses
+> it: capacity was never in doubt, and a bigger diffusion-driven pad is
+> still front-loaded. If that argument is deleted, someone will make the
+> pad bigger and be surprised.
 
-### The mechanism, and the bound it puts on engineering
+### The window is the overlap of two one-sided conditions
 
-CO₂ dissolves only in the **amorphous** phase, and something must hold
-the cell wall while it thins. More 4HB means more gas and less
-scaffold, so the foaming window is the **overlap of two one-sided
-conditions** — which is why its upper edge is sharp.
+Too few crosslinks and the gel cannot hold its water: it weeps and the
+pad dumps water, breaching the rot ceiling. Too many and the water is
+held too tightly to reach 2 mL/day: the plant starves. So the working
+network sits in a **window between two failures**, and the edges are
+judgement-dependent: where "weeps" begins is a threshold you choose.
 
-Crystallinity comes from the melting enthalpy against ΔH° = 146 J/g
-for 100% crystalline P3HB. The picture reproduces **all four** measured
-grades. Sweeping the single judgement parameter across every value the
-data permits puts the **scaffold cliff at 16.2–27.4 mol% 4HB**.
+So sweep that threshold across every value the data permits and report
+the **range** of crosslink densities that work, not a single number. A
+single position means you fixed the judgement and hid it.
 
-**16 mol% sits at the very bottom edge of that range.** Safe, but with
-no headroom: do not engineer past it, and build in tight composition
-control rather than aiming for "more 4HB".
+> *A full Flory–Rehner swelling model was deliberately **not** built.
+> It needs an interaction parameter and a crosslink density for your
+> exact polymer in your exact medium, and fitting them would produce a
+> curve with the look of a first-principles result and the content of a
+> guess.* **Knowing which model not to build is a skill. Write down the
+> refusal.**
 
-> *A Sanchez–Lacombe equation of state was deliberately **not** built.
-> It needs a binary interaction parameter nobody has published for
-> this polymer, and fitting one would produce a curve with the look of
-> a first-principles result and the content of a guess — the same
-> failure as the 625 kg/m³ record, in better clothes.* **Knowing which
-> model not to build is a skill. Write down the refusal.**
+### The flux model, and what it can and cannot say
 
-### The gap is not a yield gap
+A small stoichiometric model of glucose → the alginate precursor
+(GDP-mannuronate) → polymer, solved as a linear program, asks one
+question: **is there a stoichiometric ceiling below the carbon limit?**
+Do not decide the answer in advance and do not store one. Build it,
+solve it, and report what it shows. If it shows no ceiling, then any
+strain programme aimed at "improve the yield" is aimed at nothing, and
+what remains is where the carbon is *spent*, which the model cannot
+see.
 
-A 23-reaction stoichiometric model, solved as a linear program, gives
-a carbon yield of **0.667 at every 4HB fraction from 0 to 100%** —
-exactly flat, because both monomers are C4 and both cost one glucose.
-No stoichiometric ceiling, no redox wall, no ATP wall.
-
-> **So any strain programme aimed at "improve the yield to reach
-> 16 mol%" is aimed at nothing.**
-
-What remains is where the shared acetyl-CoA pool goes — at 16 mol% the
-cell must hold **CS/phaA = 0.19** — and what PhaC is willing to
-polymerise, which the flux model cannot see at all. One genuine yield
-term does exist: `cat2` frees an acetate per 4HB, and venting rather
-than recovering it costs **7.4% of carbon yield**.
+Check which central carbon pathway your host actually uses before you
+write reactions. **Do not assume it.**
 
 ### The debugging lesson worth more than the model
 
-The first LP was **infeasible for every 4HB fraction above zero**. A
-phase-1 diagnosis with slack variables blamed **succinyl-CoA**.
-
-It was wrong — or rather, it was answering a different question.
-Phase-1 finds the *cheapest place to patch* the infeasibility, **not
-the reaction that caused it**. The actual cause was transhydrogenase
-modelled as irreversible (NADH → NADPH only). Isocitrate dehydrogenase
-is tied to `sucD` through the TCA span, so the model was forced to
-make NADPH with no way to dispose of it.
+If the LP is infeasible, a phase-1 diagnosis with slack variables will
+name a metabolite. That metabolite is the **cheapest place to patch**
+the infeasibility, **not the reaction that caused it**. In the earlier
+project the real cause was a cofactor-balancing reaction modelled as
+irreversible, which forced the model to make a cofactor with no way to
+dispose of it.
 
 > **Record this in the source.** A diagnostic that names the cheapest
 > fix will be mistaken for one that names the cause, by you, in about
@@ -763,123 +785,121 @@ make NADPH with no way to dispose of it.
 ```text
 Read CLAUDE.md. Continue the use-to-material tool. Test-first.
 
-Build Stage 2: invert the requirement down to the molecule.
+Build Stage 2: invert the requirement down to the molecule, for the
+succulent gel pad.
 
-1. tools/use_to_material/design/melt.py
-   PHA_GRADES: four measured P(3HB-co-4HB) grades with 4HB mol%,
-   melting enthalpy, foaming temperature range and expansion ratio.
-   - required_expansion(max_density, solid_density=1250) -> 18.7 for
-     a 66.7 kg/m3 cap
-   - predict(mol_pct, max_density): interpolate between bracketing
-     measured grades. Return dHm, foam temperature window, window
-     width, heat lift, the expansion bracket, and a verdict. Say
-     explicitly in the output when a value is INTERPOLATED rather
-     than measured.
-   - binding_constraint(strain_mol_pct, target_mol_pct, max_density):
-     decide which of EXPANSION, PROCESS_WINDOW or TEMPERATURE actually
-     separates the strain we have from the one we want. Return the
-     heat ratio and window ratio. Use 8 C as the minimum window a
-     production line needs and 115 C as the comfort line.
+1. Extend tools/use_to_material/design/release.py
+   - centred_payload(): size the pad for the MIDPOINT of the release
+     window, not its lower edge. payload = midpoint_rate x duration /
+     efficiency = 2.5 x 28 / 0.7 = 100 mL. Report both 80 (minimum) and
+     100 (design target).
+   - binding_constraint(): decide which of RELEASE_SHAPE,
+     WINDOW_MARGIN, CAPACITY or NUTRIENT_EC actually separates a
+     workable pad from the Fickian one. Capacity is reported as the
+     disc thickness for an 8 cm disc (no pass/fail: no thickness budget
+     was given). NUTRIENT_EC must return CANNOT_EVALUATE because its
+     target is null. Return the time-in-window fraction for the
+     diffusion model.
+   In the docstring, keep the REJECTED argument that "a bigger pad
+   lasts longer" and why the arithmetic refuses it.
 
-   In the docstring, record a REFUTED hypothesis and keep it: melt
-   strength was argued to need ultra-high molecular weight via
-   entanglement density, but PHBV at 300 kDa already has 2-6x more
-   entanglements per chain than a PLA that foams to 30 kg/m3. The
-   argument is refuted by its own numbers. Do not delete it.
-
-2. tools/use_to_material/design/foam_physics.py
-   DHM_100_PCT_P3HB = 146.0 J/g.
-   - crystallinity(dHm) and amorphous_fraction()
-   - explain_window(): the window is the OVERLAP of two one-sided
-     conditions -- enough dissolved CO2 (amorphous phase) and enough
-     crystalline scaffold to hold the cell wall. That is why the upper
-     edge is sharp.
-   - validate(): check the picture reproduces all four measured grades
-   - scaffold_cliff(min_chi=0.015) and cliff_sensitivity(): sweep the
-     judgement parameter across every value the data permits and
-     report the RANGE of cliff positions, not a single number.
-   In the docstring, state that a Sanchez-Lacombe equation of state
-   was deliberately NOT built, because it needs a binary interaction
-   parameter nobody has published for this polymer and fitting one
-   would look like a first-principles result and be a guess.
+2. tools/use_to_material/design/gel_network.py
+   - network_window(): the two one-sided conditions (holds its water
+     without weeping; releases fast enough to meet demand) and their
+     overlap
+   - weep_sensitivity(): sweep the single judgement parameter (the
+     threshold at which a gel counts as weeping) across every value the
+     data permits and report the RANGE of workable crosslink densities,
+     not a single number
+   In the docstring, state that a Flory-Rehner swelling model was
+   deliberately NOT built because it needs an interaction parameter and
+   a crosslink density for the exact system and fitting them would look
+   like a first-principles result and be a guess.
 
 3. tools/use_to_material/design/flux.py
-   A ~23-reaction core stoichiometric model of glucose -> 3HB-CoA and
-   4HB-CoA via sucD/4hbD/cat2, solved with scipy.optimize.linprog
-   (method="highs"). Entner-Doudoroff, not glycolysis -- C. necator
-   lacks PFK. Include a REVERSIBLE transhydrogenase.
-   - solve(frac_4hb, recover_acetate=True), ceiling(), yield_curve()
-   - partition_target(): the CS/phaA flux ratio needed at 16 mol%
-   - acetate_penalty(): cat2 releases free acetate; venting it costs
-     carbon yield
-
-   IMPORTANT, put this in the docstring: the first version of this
-   model was infeasible for every 4HB fraction above zero. A phase-1
-   diagnosis with slack variables blamed succinyl-CoA. That was the
-   CHEAPEST PLACE TO PATCH, NOT the reaction that caused it. The real
-   cause was transhydrogenase modelled irreversible, which forced
-   NADPH production with no disposal route. Record that phase-1 names
-   the cheapest fix, not the cause.
+   A ~20-reaction core stoichiometric model of glucose -> GDP-mannuronate
+   -> polymannuronate, solved with scipy.optimize.linprog
+   (method="highs"). FIRST check which central carbon pathway the host
+   uses and do not assume it. Include a REVERSIBLE transhydrogenase-type
+   cofactor balance.
+   - solve(), ceiling(), yield_curve()
+   - report whether any stoichiometric ceiling exists below the carbon
+     limit; do NOT pre-assert the answer
+   IMPORTANT, put this in the docstring: if the LP is infeasible, a
+   phase-1 diagnosis with slack variables names the CHEAPEST PLACE TO
+   PATCH, NOT the reaction that caused the infeasibility. Check
+   cofactor-balancing reactions for wrong reversibility before trusting
+   the metabolite phase-1 names.
 
 4. tools/use_to_material/design/gap.py
-   GAPS: for each candidate material, the remaining gap, its factor,
-   its ROOT CAUSE, and the routes that might close it -- each marked
-   biological or not, and whether it closes the gap proven/unproven.
+   GAPS: for the pad, the remaining gap, its factor, its ROOT CAUSE,
+   and the routes that might close it -- each marked biological or not,
+   and whether it closes the gap proven/unproven. Seed:
+   - add a rate-limiting skin or barrier (NOT biological, unproven)
+   - tune crosslinker dose (process, NOT biological, unproven)
+   - blend commercial alginates to hit a target composition (NOT
+     biological, unproven)
+   - tune epimerase expression to set composition (biological, unproven)
+   Do not invent a gap factor: compute it from release.time_in_window
+   and mark every input conf: low.
 
-Tests: carbon yield must be flat at 0.667 across every 4HB fraction;
-binding_constraint(12.6, 16.0, 66.7) must return PROCESS_WINDOW, not
-expansion; the cliff sweep must return a RANGE; the flux docstring
-must contain the phase-1 lesson. Run pytest and show me.
+Tests: time-in-window for the diffusion model must be 13.9% within 1%;
+centred_payload must be 100 mL within 1%; binding_constraint must return
+RELEASE_SHAPE and must return CANNOT_EVALUATE for the nutrient branch;
+weep_sensitivity must return a RANGE (min < max); the flux module must
+close its carbon balance; the flux docstring must contain the phase-1
+lesson. Run pytest and show me.
 ```
 
 ### How to verify your output
 
 ```bash
-pytest tests/use_to_material/test_melt.py tests/use_to_material/test_foam_physics.py \
+uv run pytest tests/use_to_material/test_release.py tests/use_to_material/test_gel_network.py \
        tests/use_to_material/test_flux.py -v
 ```
 
-1. **The yield curve must be flat.** If it slopes, you have an
-   accidental asymmetry between the two C4 monomers.
-2. **The crystallinity picture must reproduce all four measured
-   grades**, not three.
-3. **The cliff must be a range, not a number.** A single cliff
-   position means you fixed the judgement parameter and hid it.
-4. **`binding_constraint` must return `PROCESS_WINDOW`.** If it
-   returns `EXPANSION`, you are testing a variable that two published
-   results already bracket.
+1. **Recompute the window numbers by hand.** 3.1 days to fall under
+   the ceiling, 7.0 days to fall under the demand, 13.9% of 28.
+2. **Check the centred payload.** 2.5 × 28 ÷ 0.70 = 100 mL.
+3. **The crosslink result must be a range, not a number.**
+4. **`binding_constraint` must return `RELEASE_SHAPE`.** If it returns
+   `CAPACITY`, you are testing a variable that ordinary gels already
+   satisfy.
+5. **The flux output must balance carbon.** If it does not, you have a
+   stoichiometry error.
 
 ### What good looks like
 
 ```python
-predict(12.6, 66.7)
-# dhm_jg 15.3 · foam_temp_c (115.9, 122.5) · window_width_c 6.6
-# expansion_verdict 'PASS (both ends of the bracket pass)'
+binding_constraint()
+# binding_constraint 'RELEASE_SHAPE' · time_in_window_fraction 0.139
+# nutrient_ec 'CANNOT_EVALUATE' (target is null)
+# capacity: 8 cm disc must be ~1.6 cm thick (no pass/fail)
 
-binding_constraint(12.6, 16.0, 66.7)
-# binding_constraint 'PROCESS_WINDOW' · window_ratio 1.52
-# biology_still_justified True
+centred_payload()
+# minimum 80 mL · design target 100 mL
 ```
 
 ### What failure looks like
 
 | symptom | what went wrong |
 |---|---|
-| the binding constraint is expansion | both grades already reach Φ 20; you are measuring something settled |
-| the LP is infeasible everywhere | check transhydrogenase reversibility before trusting phase-1 |
+| the binding constraint is capacity | ordinary gels already hold this much water; you are measuring something settled |
+| the pad is still sized at 80 mL | the design point has no margin; centre it |
+| `NUTRIENT_EC` returned a pass | a null target was swallowed; it must be `CANNOT_EVALUATE` |
+| the LP is infeasible everywhere | check cofactor-balance reversibility before trusting phase-1 |
 | phase-1 named a metabolite and you fixed that | it named the cheapest patch, not the cause |
-| the yield rises with 4HB fraction | a stoichiometry error — both monomers are C4 |
-| you built a Sanchez–Lacombe EoS | you fitted an unpublished parameter and made a guess look rigorous |
-| the failed hypothesis was deleted | someone will chase melt strength again |
+| you built a Flory–Rehner fit | you fitted unpublished parameters and made a guess look rigorous |
+| the failed "bigger pad" argument was deleted | someone will make the pad bigger and be surprised |
 
 ### Tutorials — Stage 2
 
 | topic | link |
 |---|---|
-| DSC, melting enthalpy and crystallinity | [Macrogalleria: DSC](https://pslc.ws/macrog/dsc.htm) · [crystallinity](https://pslc.ws/macrog/crystal.htm) |
 | Linear programming in Python | [`scipy.optimize.linprog`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linprog.html) · [SciPy optimize tutorial](https://docs.scipy.org/doc/scipy/tutorial/optimize.html) |
 | Flux balance analysis properly | [COBRApy](https://cobrapy.readthedocs.io/en/latest/) · [getting started](https://cobrapy.readthedocs.io/en/latest/getting_started.html) |
 | Metabolic pathway maps | [KEGG pathways](https://www.genome.jp/kegg/pathway.html) · [MetaNetX](https://www.metanetx.org/) · [Rhea API](https://www.rhea-db.org/help/rest-api) |
+| Hydrogel network theory | **not sourced yet.** Search for *Flory–Rehner* and *rubber elasticity of hydrogels*, find a primary reference, and add it here |
 
 ---
 
@@ -892,7 +912,14 @@ binding_constraint(12.6, 16.0, 66.7)
 ### What we are doing
 
 Naming the genes, the host, and the gap between what is published and
-what the material needs — **weighted by the objective set in Stage 0**.
+what the pad needs — **weighted by the objective set in Stage 0**.
+
+Stage 0's objective was *how long the pad can leave the plant alone
+safely*. Stage 2 showed that the window is narrow, so what the biology
+has to deliver is **composition you can control and repeat**, because
+batch-to-batch drift in the polymer moves the pad out of a 1.5×-wide
+window. The host is scored on that, plus one more constraint: this is a
+consumer product that sits in a home, so **biosafety counts**.
 
 ### How it is done today
 
@@ -901,51 +928,68 @@ The objective arrives later and silently contradicts the choice.
 
 ### How we do it
 
-Four **verified** accessions that make 4HB **from sugar**, not from a
-bought precursor:
+Four **verified** accessions for making and tuning alginate, all from
+*Azotobacter vinelandii*. Each was fetched from the UniProt REST API on
+21 December 2026 and every entry is *reviewed*:
 
-| gene | accession | role |
+| gene | accession | length | role |
+|---|---|---|---|
+| `alg8` | P94199 | 492 | glycosyltransferase, part of alginate polymerisation |
+| `alg44` | P94200 | 389 | alginate biosynthesis protein |
+| `algG` | P70805 | 525 | mannuronan C5-epimerase (periplasmic) |
+| `algE4` | Q44493 | 553 | mannuronan C5-epimerase AlgE4 (EC 5.1.3.37) |
+
+Re-fetch them yourself in the prompt below. An accession is a claim,
+not a fact.
+
+**The epimerases are the lever.** Mannuronan C5-epimerases convert
+mannuronate units in the chain to guluronate, which changes how the
+alginate gels with calcium. Which epimerase makes which block pattern
+differs between family members, and reviews flatten it. *I recall that
+AlgE4 mostly makes alternating blocks and not long guluronate blocks,
+but that is prior knowledge (conf: low). Check the original papers; do
+not assume.*
+
+Candidate hosts, to be scored (properties are `conf: low` until you
+fetch sources):
+
+| host | why it is on the list | worry to check |
 |---|---|---|
-| `sucD` | P38947 | succinate semialdehyde dehydrogenase |
-| `4hbD` | P38945 | 4-hydroxybutyrate dehydrogenase |
-| `cat2` | P38942 | 4HB-CoA transferase |
-| `phaC` | P23608 | PHA synthase (native) |
+| *Azotobacter vinelandii* | native alginate producer, so **none of the four genes is heterologous** | thinner genetic toolkit than the model hosts |
+| *Pseudomonas aeruginosa* | alginate production is well studied in it | an opportunistic pathogen: unsuitable for a consumer product |
+| *E. coli* | deepest genetic toolkit | no native alginate pathway: every gene is imported |
+| **seaweed-derived alginate** | already commercial | **not biological**: the proven control (below) |
 
-Published glucose-only strains reach **11.1–12.6 mol%** against a
-16 mol% target — a **1.27× gap**, and a mitigable one.
+**Seaweed alginate is the control, not a rival.** Commercial alginate
+from seaweed is a proven, non-biological route to a Ca-alginate pad. It
+is the cheapest way to find out what the pad can do **before any
+fermenter**. Keep it in the file as the de-risking control and say so.
 
-**Feeding γ-butyrolactone closes it immediately.** It is excluded **on
-input cost, not on biology**, and the code says so rather than
-pretending the route does not work. Keep it as the de-risking control:
-it proves the foam while the strain work proceeds.
-
-**With running cost weighted, Halomonas overtakes C. necator** on
-non-sterile operation alone. The trade is a thinner genetic toolkit,
-which matters when you are importing three heterologous genes. Note
-this is Stage 0's objective reaching into Stage 3 and changing the
-answer — which is exactly why the objective belongs first.
+**Weighting biosafety changes the answer.** *P. aeruginosa* drops out
+of a consumer-product ranking on pathogenicity alone, which moves
+*A. vinelandii* ahead. That is Stage 0's objective reaching into
+Stage 3 and changing the result, which is exactly why the objective
+belongs first. The trade is a thinner toolkit.
 
 ### Verify every accession against its own record
 
-In the sibling project, **five of eight** literature mutations did not
-exist in the protein they had been assigned to, because the accessions
-came from papers about a different organism. Two 2025 reviews present
-mutations from *Aeromonas caviae* PhaC and *Pseudomonas* sp. 61-3
-PhaC1 as *C. necator* results. They are not.
+In the earlier sibling project, **five of eight** literature mutations
+did not exist in the protein they had been assigned to, because the
+accessions came from papers about a different organism.
 
-> **An accession is a claim, not a fact.** Fetch it, and check the
-> residue the paper names is actually that residue in that sequence.
+> **An accession is a claim, not a fact.** Fetch it, and check that any
+> residue a paper names is actually that residue in that sequence.
 
 ### ▶ Paste into Claude Code
 
 ```text
 Read CLAUDE.md. Continue the use-to-material tool. Test-first.
 
-Build Stage 3: pathway, genes and hosts.
+Build Stage 3: pathway, genes and hosts, for the succulent gel pad.
 
 1. tools/use_to_material/design/pathway.py
-   The 4HB-from-sugar route: sucD (P38947), 4hbD (P38945), cat2
-   (P38942) and native phaC (P23608).
+   The alginate route in Azotobacter vinelandii: alg8 (P94199), alg44
+   (P94200), algG (P70805) and algE4 (Q44493).
    Write a verification script that FETCHES each accession from the
    UniProt REST API (https://rest.uniprot.org/uniprotkb/<acc>.json)
    and checks organism, length and protein name against what we
@@ -953,32 +997,38 @@ Build Stage 3: pathway, genes and hosts.
    personal detail.
    For every literature mutation we might use, check the named
    position actually holds the named residue in that sequence, and
-   ABORT if it does not -- a partial match is worse than none.
-   Save the fetched records to data/ so the check is reproducible.
+   ABORT if it does not -- a partial match is worse than none. If no
+   mutation is used yet, say so. Save the fetched records to data/ so
+   the check is reproducible.
+   Do NOT state which AlgE member makes which block pattern as fact:
+   record it as conf: low and require a primary source.
 
 2. tools/use_to_material/design/hosts.py
-   Rank C. necator, Halomonas and any other plausible host AGAINST
-   THE STAGE 0 OBJECTIVE, which is operating cost. Score sterility
-   requirement, growth rate, genetic toolkit depth, tolerance, and
-   whether the 4HB route is published in it. Show that weighting
-   running cost makes Halomonas overtake C. necator on non-sterile
-   operation, and state the trade-off (thinner toolkit, and we are
-   importing three heterologous genes).
+   Rank A. vinelandii, P. aeruginosa, E. coli and seaweed-derived
+   alginate AGAINST THE STAGE 0 OBJECTIVE. Score composition control,
+   biosafety for a home consumer product, toolkit depth, and whether
+   alginate production is published in it. Show that weighting
+   biosafety makes P. aeruginosa drop out and A. vinelandii move up,
+   and state the trade-off (thinner toolkit). Every score is conf: low
+   unless you fetched a source.
 
-3. Extend design/gap.py with the mitigation routes for the 1.27x gap,
-   each marked biological or not and proven or unproven:
-   - tune sucD/4hbD/cat2 expression balance (biological, unproven)
-   - block 4HB-CoA degradation (biological, unproven)
-   - engineer PhaC specificity toward 4HB-CoA (biological, unproven)
-   - feed gamma-butyrolactone (NOT biological, PROVEN) -- excluded on
-     input cost, not on biology. Say that explicitly; it is how
-     commercial P(3HB-co-4HB) is made and it is the de-risking control
-   - accept 12.6 mol% and foam it anyway
+3. Extend design/gap.py with the mitigation routes for the composition
+   gap, each marked biological or not and proven or unproven:
+   - tune epimerase expression (biological, unproven)
+   - delete or vary the extracellular epimerases (biological,
+     unproven)
+   - blend commercial seaweed alginates to hit a composition (NOT
+     biological, unproven for this use)
+   - adjust the calcium dose (process, NOT biological, unproven)
+   - add a rate-limiting skin (architecture, NOT biological, unproven)
+   - buy seaweed alginate as the control (NOT biological, proven as a
+     material) -- kept in the file, not deleted
 
 Tests: the accession check must pass with an empty disagreement list;
-a deliberately wrong residue assertion must raise; the GBL route must
-be recorded as closes_gap=True and excluded on cost rather than
-deleted. Run pytest and show me.
+asserting that position 1 of any fetched protein is NOT M must raise;
+the seaweed-alginate control must still be present in the file;
+changing the biosafety weight must change the host order. Run pytest
+and show me.
 ```
 
 ### How to verify your output
@@ -986,15 +1036,16 @@ deleted. Run pytest and show me.
 1. **The accession check returns an empty list.** Anything else means
    a gene is not what you think it is.
 2. **A deliberately wrong residue must abort**, not warn.
-3. **The excluded route is still in the file**, with the reason. A
-   route deleted for cost looks, six months later, like a route that
-   does not work.
+3. **The control is still in the file**, with its reason. A route
+   deleted for cost looks, six months later, like a route that does not
+   work.
+4. **Change the biosafety weight** and watch the host order change.
 
 ### What good looks like
 
-Four accessions verified, a 1.27× gap with five named mitigations, and
-a host ranking that visibly changes when you change the objective
-weight.
+Four accessions verified, a gap with named mitigations (each labelled
+biological or not), and a host ranking that visibly changes when you
+change the biosafety weight.
 
 ### What failure looks like
 
@@ -1003,7 +1054,8 @@ weight.
 | accessions taken from a review and not fetched | this is the five-of-eight error |
 | a mutation's position does not hold that residue | wrong organism; abort, do not adjust |
 | the host was chosen before the objective | Stage 0 exists to prevent exactly this |
-| GBL deleted rather than excluded-with-reason | you have hidden the control experiment |
+| the seaweed-alginate control was deleted | you have hidden the control experiment |
+| an AlgE block pattern was stated from a review | conf: low claim presented as fact |
 
 ### Tutorials — Stage 3
 
@@ -1023,8 +1075,9 @@ weight.
 **Files:** `targets/*.yaml`, `src/objectives.py`,
 `src/structure_zones.py`, and the scoring arms
 
-> **Note the order: calibrate, *then* rank.** v1 ranked first and
-> discovered afterwards that its filter passed 92% of everything.
+> **Note the order: calibrate, *then* rank.** Ranking first and
+> discovering afterwards that the filter passes almost everything is the
+> failure this stage exists to prevent.
 
 ### What we are doing
 
@@ -1037,76 +1090,57 @@ Run a stability predictor, take the top 20, order them. The objective
 is never written down because the tool implies it, and the filter is
 never calibrated because there is nothing obvious to calibrate against.
 
-### The calibration gate, and the most useful result in the project
+### Two arms for the same enzyme, with different real objectives
 
-> Calibrated against the only published thermostabilisation of this
-> enzyme family, the sequence-model damage filter passes **92% of all
-> substitutions**. The published mutation — the one that **works** —
-> sits in the **8th percentile**, among the worst substitutions the
-> model can imagine.
+The enzyme is the epimerase AlgE4 (Q44493). Two different things could
+be asked of it:
 
-That is consistent with the parent benchmark, not contrary to it. A
-sequence model separates damaging from harmless *on average*, and
-fails exactly where engineering is interesting: at conserved
-functional positions, where a substitution damages the natural
-function and helps the engineered one.
+| arm | real objective | what our code can score | expected verdict |
+|---|---|---|---|
+| **`algE4_stability`** | an enzyme that survives the process, if you modify seaweed alginate *in vitro* with recombinant epimerase instead of fermenting | stability | **decided by the calibration gate, not assumed** |
+| **`algE4_pattern`** | the **block pattern** it produces, which sets the gel's behaviour | nothing: only stability is implemented | **do not order** unless the objective-fidelity gate is satisfied |
 
-Two findings point the same way:
+The second arm is the dishonest one. `src/objectives.py` implements
+`stability` only. So `algE4_pattern.yaml` must carry `objective:
+stability` with `objective_is_placeholder: true`, a `real_objective`
+field naming the block pattern, and a comment calling it *"the only
+dishonest line in this file"*. Without that flag it would ship an order
+package scoring variants for a property nobody asked about.
 
-- the **structural** ranker agrees the published winners are
-  stabilising, but *barely* (−0.03, −0.06) while its own top picks
-  score −1.3. Both published winners work by improving **subunit-core
-  packing**, and the model is looking at a single subunit. Its
-  agreement is weaker evidence than it appears.
-- **the pipeline's own exclusion zones would have forbidden both of
-  them.** They sit inside the substrate zone.
+### The calibration gate
 
-> **Rule:** if there is no calibration set, or the honest threshold
-> passes more than 90% of everything, the arm is **unscoreable**. Emit
-> a **design space**, not a ranking.
+Before any ranking, take the **published mutations known to change this
+property**, score **all** possible single substitutions, and report
+what fraction the filter passes and what percentile the published
+winners land in.
 
-### The objective-fidelity gate
+> **I have not searched the literature for AlgE4 calibration data and
+> make no claim about what it contains.** If fewer than about three
+> calibration points exist, or the honest threshold passes more than 90%
+> of everything, the arm is **unscoreable**: emit a **design space**, not
+> a ranking. That is a valid result, and a likely one.
 
-Two protein arms reached this stage. **Only one is orderable.**
+Why a ranking can still mislead when it looks fine: a sequence model
+separates damaging from harmless *on average*, and fails exactly where
+engineering is interesting, at conserved functional positions, where a
+substitution damages the natural function and helps the engineered one.
 
-| arm | real objective | verdict |
-|---|---|---|
-| **L-LDH** `F8RPR7` | thermostability — ferment hotter, spend less on cooling | **order, with caveats** |
-| **PhaC** `P23608` | 4HB-CoA substrate specificity | **do not order** — scored against the wrong property |
+### Structural checks worth planning for
 
-`src/objectives.py` implements `stability` only. So `phac_cnecator.yaml`
-carries `objective: stability` with `objective_is_placeholder: true`
-and a comment calling it *"the only dishonest line in this file"*.
-Without that flag it would have shipped an order package scoring
-variants for a property nobody asked about.
-
-### Two structural traps worth knowing
-
-**The dead mutant.** PDB `5T6O` is the **C319A** mutant — Cys319 is the
-catalytic nucleophile, mutated to alanine to trap the enzyme for
-crystallography. 379 of 380 observed residues match the wild type; the
-single mismatch is the catalytic residue. **Any pipeline reading
-residue identities off that file thinks the wild type has alanine
-there.** It does not. Also: 209 of PhaC's 589 residues are in no
-crystal structure at all, so a third of the protein was never
-structurally screened.
-
-**The gate hole.** An exclusion zone protected residue 267 from being
-*mutated* — but not from being recruited as a **bonding partner** for
-a designed salt bridge. Molecular dynamics then showed three of the
-interface designs formed their bridge **within one chain** instead of
-across the interface, which is not what was designed:
-
-| design | partner as designed | partner observed | occupancy | as designed? |
-|---|---|---|---:|---|
-| S51E | R20 | ARG20 chain 0 | 76.2% | **yes** |
-| T281K | E267′ | GLU267 **chain 1** | 45.6% | **yes** |
-| A274R | D278′ | ASP278 **chain 0** | 100.0% | **no — intra-chain** |
-| Q24K | E28 | GLU28 chain 0 | 26.8% | yes |
-
-A274R forms the strongest bridge in the set and it is the wrong one.
-The two candidate partners are 0.6 Å apart, so the position is simply
-**undesignable** — no mutation there can choose between them.
+- **A mutant in the coordinate file.** Before reading any residue
+  identity off a structure, check the entry for engineered mutations.
+  In the earlier project a structure was a catalytic-nucleophile trap
+  mutant, and any pipeline reading residues from it believed the wild
+  type had the wrong residue at the active site. Use `mutated_in_structure`
+  to say so, in capitals.
+- **Missing structure.** Record how much of the protein is in **no**
+  crystal structure. AlgE4 has more than one module, so a partial
+  structure is plausible *(conf: low, check the entry)*, and a third of
+  a protein that was never structurally screened is a finding.
+- **The gate hole.** An exclusion zone must protect a residue from
+  being **recruited as a designed bonding partner**, not only from being
+  mutated. Epimerases of this family use calcium, so compute a metal
+  zone from the coordinates, not from a derived table.
 
 ### The optional extension: a genomic language model
 
@@ -1122,7 +1156,8 @@ Read CLAUDE.md. Continue the use-to-material tool. Test-first.
 
 Build Stage 4: calibrate BEFORE you rank.
 
-1. A target YAML per protein arm, in targets/, carrying:
+1. A target YAML per protein arm, in targets/ -- algE4_stability.yaml
+   and algE4_pattern.yaml for AlgE4 (UniProt Q44493) -- carrying:
    name, description, objective, objective_is_placeholder,
    real_objective, sequences (fasta + key), structure (cif, pdb_id,
    chain, numbering_offset, min_identity, catalytic_residues,
@@ -1136,15 +1171,15 @@ Build Stage 4: calibrate BEFORE you rank.
    - DERIVE numbering_offset by aligning the PDB SEQRES against the
      UniProt sequence AND confirming against the UniProt Chain
      feature. Two independent anchors. Abort below 0.90 identity.
-     An earlier run in this project matched 500 of 7600 positions at
-     a WRONG offset purely by coincidence.
-   - If the structure is a mutant, say so in capitals. 5T6O is the
-     C319A catalytic-nucleophile trap: 379 of 380 observed residues
-     match wild type and the one mismatch is the catalytic cysteine.
+   - If a structure is a mutant, say so in capitals. Find structures by
+     searching RCSB with the UniProt accession, and check each entry
+     for engineered mutations.
    - Record how much of the protein has NO structure at all.
+   - Do not invent calibration mutations. If you cannot find published
+     ones, leave the list empty and say so.
 
 2. A calibration module that, before any ranking:
-   - loads the published mutations known to improve this property
+   - loads the published mutations known to change this property
    - scores ALL possible single substitutions
    - reports what fraction of substitutions the filter passes, and
      what percentile the published winners land in
@@ -1161,9 +1196,10 @@ Build Stage 4: calibrate BEFORE you rank.
    being mutated.
 
 Tests: a target with objective_is_placeholder must not produce an
-order package; a filter passing >90% must return UNSCOREABLE; a
-deliberately wrong numbering offset must abort rather than return a
-partial match. Run pytest and show me.
+order package; a filter passing >90% must return UNSCOREABLE; fewer
+than 3 calibration points must return UNSCOREABLE; a deliberately wrong
+numbering offset must abort rather than return a partial match. Run
+pytest and show me.
 ```
 
 ### How to verify your output
@@ -1172,26 +1208,31 @@ partial match. Run pytest and show me.
    ranking first you will believe it.
 2. **Check the pass rate.** Above 90% means the filter is not
    filtering.
-3. **Check where the published winner lands.** If it is in the bottom
-   decile, your model cannot see what you are trying to do — and that
+3. **Check where a published winner lands.** If it is in the bottom
+   decile, your model cannot see what you are trying to do, and that
    is a *finding*, not a bug.
 4. **Run your exclusion zones against your own designs.** If the zone
    would have forbidden a mutation that is known to work, say so.
+5. **Check `algE4_pattern` is flagged as a placeholder** and produced no
+   order package.
 
 ### What good looks like
 
 An arm that **refuses to produce a ranking** and emits a design space
-instead — plus a one-line explanation a supervisor can check.
+instead, plus a one-line explanation a supervisor can check. And one
+arm clearly marked as scoring the wrong property.
 
 ### What failure looks like
 
 | symptom | what went wrong |
 |---|---|
-| a confident top-20 list | you did not calibrate; v1 did this |
-| filter passes 92% and you ranked anyway | the threshold is decorative |
+| a confident top-20 list | you did not calibrate |
+| calibration mutations that are not cited | they were invented; leave the list empty |
+| the filter passes over 90% and you ranked anyway | the threshold is decorative |
+| `algE4_pattern` produced an order package | the objective-fidelity gate was skipped |
 | residue identities read off a derived CSV | read the coordinates |
 | 98% structure identity accepted silently | that 2% may be the catalytic residue |
-| a designed salt bridge forms intra-chain | the partner was never excluded — the gate hole |
+| a designed salt bridge forms intra-chain | the partner was never excluded: the gate hole |
 
 ### Tutorials — Stage 4
 
@@ -1216,73 +1257,88 @@ instead — plus a one-line explanation a supervisor can check.
 
 ### What we are doing
 
-Writing the decisive experiment — **stop rule first, both ways** —
-and then the order package.
+Writing the decisive experiment, **stop rule first, both ways**, and
+then the order package.
 
 ### How it is done today
 
 "Further work is required." A supervisor cannot resource that and a
 student cannot finish it.
 
-### The stop rule had to be rewritten, and that is the lesson
+### The tempting stop rule, and why it is rejected
 
-The first draft said: *"if expansion beats 15, there is no biological
-gap."* It was decided **before the autoclave was switched on**, and it
-tested a variable that was never in doubt — the 10 mol% grade reaches
-Φ 20 and the 16 mol% grade reaches Φ 20, against a requirement of
-18.7. A composition between them is **bracketed by two published
-passes**. The rule would have cancelled the project for the wrong
+The tempting first rule is: *"if the pad holds 80 mL of water, there is
+no gap."* It tests **capacity**, which Stage 2 showed was never in
+doubt: gels that are 90–99% water are routine *(conf: low)*. A rule
+like that would cancel the project, or approve it, for the wrong
 reason.
 
-**What actually separates the strain we have from the one we want is
-the process window** (see Stage 2). So:
-
-**The corrected experiment.** Same three weeks, same autoclave.
-Bead-foam the 11–12.6 mol% strain at 90 bar across **five temperatures
-from 105 to 135 °C** and map the band over which expansion stays
-above 18.7.
-
-**The corrected stop rule, both ways:**
-
-- band **≥ 8 °C wide with its floor ≤ 115 °C** → the strain you have
-  is good enough. **No biological gap. Cancel the strain work.**
-- band **< 5 °C, or floor > 120 °C** → raising 4HB to 16 mol% on
-  glucose **is** the project, justified on heat cost and scrap rate
-  with your own numbers.
-- anything between → repeat at 2 °C spacing before deciding.
-
-Peak expansion is still reported. **It decides nothing.**
-
-> **Write the stop rule before the experiment, and write both
-> branches.** A one-sided rule is not a decision; it is a hope. And
-> make sure it tests the variable that is actually in doubt — the
-> first version of this one did not, and it survived review because
-> nobody asked what the other outcome would mean.
+**What Stage 2 found is binding is the release shape**: whether the
+delivered rate stays inside 2–3 mL/day for most of the pad's life. So
+the experiment must measure **time in window**, and the rule must be
+written on that variable. Keep the rejected rule in the code, with the
+reason.
 
 ### The zeroth experiment: buy before you build
 
-Before any fermenter, buy three foams — EPS, Synbra BioFoam E-PLA, and
-starch loose-fill — and measure them: density (ASTM D1622), cell
-structure by imaging, compression (ASTM D1621, to ≥30% strain,
-recording 10% and 25%), then 7 days at 90% RH over saturated K₂SO₄ and
-re-test. This calibrates your whole mechanics model against three real
-materials for the price of postage, and it is the fastest way to find
-out your model rejects the incumbent.
+Before any fermenter, **buy** the candidates and measure them. For the
+price of postage you calibrate the whole release model against real
+pads, and you find out fast whether the model can see the thing that
+matters:
+
+- **two alginates with different supplier-stated M/G ratios**, each
+  gelled with calcium the same way (verify what each supplier states;
+  do not assume)
+- **agar**, as a second gel chemistry
+- **polyacrylate water crystals**, as the comparator
+
+Each pad sits on the surface of a 10 cm pot of dry potting mix, **with
+no plant at first**. Weigh the pot-and-pad daily for 28 days. Measure
+what you can: delivered rate per day, and how much of the lost water
+reached the soil rather than the air. **That ratio replaces the 0.70
+placeholder with a measurement**, and the measured delivered rate
+replaces the Stage 0 and Stage 2 `conf: low` inputs. Use `n ≥ 3`
+replicates so you know your repeatability *(the balance resolution and
+replicate count are choices; record them)*.
+
+### The decisive stop rule, both ways
+
+Write it **before** the first weighing. The variable is the **fraction
+of days the delivered rate is inside the window** (2.0–3.0 mL/day, from
+Stage 0).
+
+| outcome | what it means | decision |
+|---|---|---|
+| a bought pad is in the window on **≥ HIGH** of days | no composition gap: ordinary materials already work | **No biological gap. Cancel the strain work.** |
+| no pad reaches **LOW**, but the two alginates **differ by more than your replicate repeatability** | composition changes the result, and composition is what biology controls | **Composition control is the project. Proceed to the order package.** |
+| every pad fails **in the same shape** (front-loaded, and not changed by composition) | the problem is architecture, not composition | **Not a biology problem. Redirect to a skin or barrier.** |
+| anything between | not decisive | repeat with a finer calcium dose before deciding |
+
+`HIGH` and `LOW` are **your choices, written before the data, and
+`conf: low`**. A starting point to argue with: HIGH = 80% of days,
+LOW = 40%. Choose them yourself and say why. Peak release is still
+reported. **It decides nothing.**
+
+> **Write the stop rule before the experiment, and write every branch.**
+> A one-sided rule is not a decision; it is a hope. And make sure it
+> tests the variable that is actually in doubt. The first branch here
+> **cancels the work**, because an experiment whose likely outcome
+> cancels work is the most valuable kind.
 
 ### The strain, as something you could order
 
-`sucD` (P38947), `4hbD` (P38945), `cat2` (P38942) and native `phaC`
-(P23608) in *C. necator* or *Halomonas*, with **seven ranked
-interventions**, each declaring whether it is published for this
-purpose, published for a related one, derived from our own model, or
-merely **proposed**.
+Only if the stop rule routes there. The constructs use the four genes
+(`alg8` P94199, `alg44` P94200, `algG` P70805, `algE4` Q44493) in
+*A. vinelandii*, with **ranked interventions**, each declaring whether
+it is published for this purpose, published for a related one, derived
+from our own model, or merely **proposed**.
 
 Two warnings travel with it:
 
-- **attenuating the thiolase raises 4HB *percentage* while cutting
-  total titre.** Composition and titre must always be measured
-  together, or you will celebrate a worse strain.
-- **PhaC specificity falls under the objective-fidelity gate**, so it
+- **composition and total yield must always be measured together**: a
+  change that shifts composition while cutting how much polymer the
+  cells make can look like a win and be a worse strain.
+- **block pattern is an objective-fidelity problem** (Stage 4), so it
   is a wet-lab screen, not a design task.
 
 ### ▶ Paste into Claude Code
@@ -1290,86 +1346,91 @@ Two warnings travel with it:
 ```text
 Read CLAUDE.md. Finish the use-to-material tool. Test-first.
 
-Build Stage 5: the decisive experiment and the order package.
+Build Stage 5: the decisive experiment and the order package, for the
+succulent gel pad.
 
 1. Extend tools/use_to_material/design/gap.py with a decision
    experiment and a TWO-SIDED stop rule.
    - stop_rule_tests must name the VARIABLE being tested, as a tuple
      of field names, so a test can assert the rule tests the binding
-     variable and not something already settled
-   - keep the superseded rule in a `superseded_stop_rule` field with
-     a note saying why it was wrong: it tested expansion, which two
-     published grades already bracket, and it was written before the
-     experiment ran
-   - the rule must have a high branch, a low branch and a middle
-     branch, and the HIGH branch here must be "cancel the strain
-     work", because an experiment whose likely outcome cancels work
-     is the most valuable kind
+     variable (time in window) and not something already settled
+     (capacity)
+   - keep the rejected rule in a `rejected_stop_rule` field with a note
+     saying why it was wrong: it tested capacity, which ordinary gels
+     already satisfy
+   - the rule must have four branches (cancel the strain work,
+     proceed, redirect to architecture, repeat) and HIGH and LOW must be
+     named constants flagged conf: low, written down BEFORE any data
+   - the first branch must be "cancel the strain work"
 
 2. tools/use_to_material/design/strain.py
    CONSTRUCT: the four genes with accessions.
-   INTERVENTIONS: seven ranked moves, each with a provenance class --
+   INTERVENTIONS: ranked moves, each with a provenance class --
    published_for_this / published_related / model_derived / proposed.
    ORDER: the recommended sequence.
-   Carry two warnings explicitly: attenuating the thiolase raises 4HB
-   percentage while cutting titre, so composition and titre must be
-   measured together; and PhaC specificity is gated, so it is a
+   Carry two warnings explicitly: composition and total polymer yield
+   must be measured together; and block pattern is gated, so it is a
    wet-lab screen not a design task.
    plan() and summarise().
 
 3. docs/protocol_zeroth_experiment.md
    A buy-and-measure protocol a student can run before touching a
-   fermenter: purchase EPS, a commercial E-PLA bead foam and starch
-   loose-fill; measure density (ASTM D1622), image the cell structure,
-   compress to >=30% strain recording 10% and 25% (ASTM D1621),
-   calibrate the closed-cell phi parameter, then 7 days at 90% RH over
-   saturated K2SO4 and re-test. Include a table of what each possible
-   result MEANS for the model.
+   fermenter: two alginates with different supplier-stated M/G ratios,
+   agar, and polyacrylate water crystals as the comparator; pad on a
+   10 cm pot of dry potting mix with no plant first; weigh daily for
+   28 days; n >= 3 replicates; record balance resolution. Calculate
+   the delivered rate per day, the fraction of days inside the window,
+   and the measured usable-water efficiency to replace the 0.70
+   placeholder. Include a table of what each possible result MEANS for
+   the model. Do not set the nutrient EC limit from your own
+   measurement.
 
 4. results/order_package_v2/ with constructs.csv, plate_map.csv and a
    README explaining what each construct tests and what a negative
    result would look like.
 
-Tests: every stop rule must have three branches; stop_rule_tests must
-name the binding variable; every intervention must declare a
-provenance class; the superseded rule must still be present. Run
-pytest and show me.
+Tests: every stop rule must have the four branches; stop_rule_tests
+must name time-in-window and not capacity; every intervention must
+declare a provenance class; the rejected rule must still be present;
+HIGH and LOW must be flagged conf: low. Run pytest and show me.
 ```
 
 ### How to verify your output
 
-1. **Read the stop rule and ask: what would make me stop?** If both
-   branches lead to more work, it is not a stop rule.
-2. **Check it tests the binding variable** from Stage 2, not a settled
-   one.
+1. **Read the stop rule and ask: what would make me stop?** If every
+   branch leads to more work, it is not a stop rule.
+2. **Check it tests the binding variable** from Stage 2 (time in
+   window), not a settled one.
 3. **Check every intervention declares its provenance.** "Proposed"
    is an honest label; an unlabelled proposal is not.
-4. **Check the superseded rule is still there.** A silently replaced
-   rule cannot be audited.
+4. **Check the rejected rule is still there.** A silently replaced rule
+   cannot be audited.
+5. **Check HIGH and LOW were fixed before any data.**
 
 ### What good looks like
 
-A three-week experiment with a named temperature range, a named
-threshold, and a branch that says **cancel the strain work**.
+A four-week bench experiment with a named pad list, a named variable, a
+named threshold, and a branch that says **cancel the strain work**.
 
 ### What failure looks like
 
 | symptom | what went wrong |
 |---|---|
 | one-sided stop rule | a hope, not a decision |
-| the rule tests expansion | already bracketed by two published passes |
+| the rule tests capacity | gels already hold this much water |
+| thresholds chosen after seeing the data | the rule can no longer fail |
 | every outcome leads to more work | you cannot stop, so you have not planned |
 | interventions with no provenance | your proposals read as published results |
 | no zeroth experiment | you will calibrate your model against nothing |
+| the EC limit set from your own bench number | a limit that rots a plant needs a plant source |
 
 ### Tutorials — Stage 5
 
 | topic | link |
 |---|---|
-| Compression and density methods | **ASTM D1621**, **ASTM D1622**, **ASTM D6226** (open-cell content) — search the designations |
 | Compostability | **AS 4736** industrial vs **AS 5810** home vs **EN 13432** — [Standards Australia](https://www.standards.org.au/) |
-| Transport/packaging testing | **ASTM D4169** and ISTA procedures |
 | Keeping a reproducible record | [Pro Git](https://git-scm.com/book/en/v2/Getting-Started-First-Time-Git-Setup) · [pytest](https://docs.pytest.org/en/stable/getting-started.html) |
+| Plant-safety and soil-biodegradation test methods | **not sourced yet.** Find the relevant standards for indoor consumer products and add them here |
 
 ---
 
@@ -1387,9 +1448,9 @@ file it indexes.
 
 > **A partial match is worse than none and must abort.**
 
-One tool join matched **7% of its rows by coincidence** and produced a
-complete, plausible, entirely fictitious shortlist. Nothing looked
-wrong.
+In the earlier sibling project one tool join matched **7% of its rows
+by coincidence** and produced a complete, plausible, entirely
+fictitious shortlist. Nothing looked wrong.
 
 ### 2. Calibration gate
 
@@ -1400,22 +1461,26 @@ space, not a ranking.
 ### 3. Objective-fidelity gate
 
 If the property being scored is not the property the chain asked
-about, **no deliverable**. Not hypothetical: one arm declares
-`objective: stability` as a placeholder because that is the only
-objective implemented, and it nearly shipped an order package.
+about, **no deliverable**. Here that is the `algE4_pattern` arm: only
+stability is implemented, so a placeholder flag must stop it shipping.
+In the earlier project an arm that declared `objective: stability` as a
+placeholder came close to shipping an order package.
 
 ---
 
 ## Back-edges: when a later stage overturns an earlier one
 
-| correction | direction | effect |
-|---|---|---|
-| process table corrected the material record | 1 → 1 | 625 kg/m³ → **62.5**; gap 10.4× → **0.9×** |
-| paired-record check corrected starch | 1 → 1 | 80–95 kPa → **39.9–47.3 kPa** at a real 22 kg/m³ |
-| closed-cell mechanics corrected the model | 1 → 1 | EPS 20.5 → **80.6 kPa**; the model had rejected the incumbent |
-| derived requirements corrected the verdict | 0 → 2 | both hard numbers were guesses |
-| the window computation corrected the stop rule | 2 → 5 | the experiment was testing a settled variable |
-| calibration corrected the ranking | 4 → 4 | filter passes 92%; ranking withdrawn |
+These are the corrections this chain is **expected to make**, derived
+by arithmetic and checked on 21 December 2026. None has been run
+against measured data yet.
+
+| correction | direction | effect | status |
+|---|---|---|---|
+| release-shape arithmetic corrects "an 80 mL pad lasts 28 days" | 1 → 0 | a diffusion-only pad is in the window 3.9 of 28 days (13.9%) | arithmetic checked |
+| window centring corrects the Stage 0 design point | 2 → 0 | 80 mL minimum → **100 mL** design target | arithmetic checked |
+| the incumbent check (soak-and-dry vs constantly damp) | 1 → 0 | an average-rate window cannot tell them apart; candidate new Stage 0 requirement | to be decided; no value supplied |
+| the bench experiment replaces the placeholders | 5 → 0 | 0.70 efficiency, 2.0 mL/day demand → measured | not yet run |
+| calibration corrects the ranking | 4 → 4 | withdrawn if unscoreable | not yet run |
 
 **Two rules make back-edges safe:**
 
@@ -1423,14 +1488,35 @@ objective implemented, and it nearly shipped an order package.
    replaces its own numbers teaches nothing and cannot be audited.
 2. **Every correction gets a regression test pinned to it.** A finding
    that lives only in prose will be overwritten by the next person who
-   needs it to be untrue. That happened in the sibling project: a
-   measured negative sat in a comment, and a module written months
-   later ignored it.
+   needs it to be untrue.
 
 **When a later stage overturns an earlier one, tests you wrote
 yesterday will fail. That is correct.** Rewrite them around the new
 answer, and leave a comment saying what they used to assert and why it
-changed.
+changed. For example, the Stage 0 test that pins `water_payload` at 80
+mL will need a comment once the design target becomes 100 mL.
+
+---
+
+## Where this guide came from
+
+The method comes from an earlier project on **protective foam for fresh
+fruit**, where a tool went from a packaging requirement to a gene. Its
+real corrections are the origin of the three traps and three gates
+above. They are history, not results for this pad:
+
+| correction in the fruit-foam project | what it taught |
+|---|---|
+| PHA's best foam filed as 625 kg/m³; the real figure, by bead foaming, was 62.5 | a record needs a column for the **process** that achieved it |
+| starch strength paired with a density from a different material | a strength may only be used at the density it was measured at |
+| an open-cell mechanics model rejected EPS, the material fruit is packed in | run the model on the incumbent first |
+| the stop rule tested expansion, which two published grades already bracketed | test the variable that is actually in doubt |
+| a variant filter passed 92% of substitutions and ranked a working mutation 8th percentile | calibrate before you rank |
+
+The succulent pad takes each lesson and translates it: process →
+**medium**, density-strength pairing → **release-geometry pairing**,
+the EPS check → the **soak-and-dry** check, expansion → **capacity**,
+and the filter calibration is unchanged.
 
 ---
 
@@ -1439,18 +1525,18 @@ changed.
 | day | what you do | what you should have |
 |---|---|---|
 | 1 | environment, accounts, `CLAUDE.md`, Stage 0 spec validation | a spec that refuses to load when a source is missing |
-| 2 | Stage 0 derived requirements + sensitivity | two hard numbers you can defend to an engineer |
-| 3 | Stage 1 process table | no density can be filed without a process |
-| 4 | Stage 1 Gibson–Ashby, open **and** closed cell | the model agrees with EPS |
-| 5 | Stage 1 paired records, material screen | three candidates, EPS ruled out on end-of-life |
-| 6 | Stage 2 melt window and expansion | Φ ≥ 18.7, and the 10–16 mol% window |
-| 7 | Stage 2 foam physics, the scaffold cliff | a cliff **range**, not a number |
-| 8 | Stage 2 flux LP | a flat 0.667 yield, and the phase-1 lesson written down |
+| 2 | Stage 0 derived requirements + sensitivity | two hard numbers you can defend, all labelled `conf: low` |
+| 3 | Stage 1 records table | no capacity can be filed without a medium |
+| 4 | Stage 1 release model, Fickian vs zero-order | 13.9% of life in window, checked by hand |
+| 5 | Stage 1 paired records, incumbent check, material screen | mostly `unknown`, and an honest `CANNOT_EVALUATE` |
+| 6 | Stage 2 window centring, `binding_constraint` | 100 mL design target, and `RELEASE_SHAPE` binding |
+| 7 | Stage 2 gel-network window | a crosslink **range**, not a number |
+| 8 | Stage 2 flux LP | a carbon balance that closes, and the phase-1 lesson written down |
 | 9 | Stage 3 accessions, verified by fetch | an empty disagreement list |
-| 10 | Stage 3 hosts weighted by the objective | the ranking changes when the weight changes |
+| 10 | Stage 3 hosts weighted by biosafety | the ranking changes when the weight changes |
 | 11 | Stage 4 targets, offsets derived twice | placeholder flags set honestly |
-| 12 | Stage 4 **calibration** | a 92%-pass filter and a withdrawn ranking |
-| 13 | Stage 5 stop rule, both branches, then the strain | an experiment that can end |
+| 12 | Stage 4 **calibration** | `UNSCOREABLE` is an acceptable answer |
+| 13 | Stage 5 stop rule, all branches, then the order package | an experiment that can end |
 | 14 | the write-up and the supervisor conversation | below |
 
 **Commit after every stage.** You will want the before and the after.
@@ -1461,40 +1547,37 @@ changed.
 
 Do not open with the answer. Open with a correction.
 
-> "I built a tool that goes from a packaging requirement to a gene.
-> The first version said PHA's best foam was 625 kg/m³ and the gap was
-> ten-fold, so I dropped PHA. Then I added a stage that forces every
-> density record to name the process that achieved it, and it turned
-> out 625 is the record for *extrusion* — bead foaming reaches
-> 62.5 kg/m³ and the real gap was 0.9×. The number wasn't false; my
-> table just had no column to check it against.
+> "I built a tool that goes from a houseplant-care routine to a gene.
+> The first thing it did was refuse to let me pick a gel until the
+> requirement had been turned into numbers, and every number I couldn't
+> source it labelled low-confidence instead of hiding it.
 >
-> Two more things fell out of that. My mechanics model was rejecting
-> EPS — the material fruit is actually packed in — because I'd used
-> the open-cell equation on a closed-cell foam, which understates by
-> about four-fold. And when I calibrated my variant filter against the
-> only published thermostabilisation of that enzyme family, it passed
-> 92% of all substitutions and put the mutation that *works* in the
-> 8th percentile. So I withdrew the ranking and reported a design
-> space instead.
+> The first correction came from arithmetic, not a lab. A gel that
+> releases water by diffusion delivers about 10 mL on day one against
+> a 3 mL/day rot limit for a succulent, and it's inside the 2–3 mL/day
+> window for 3.9 of 28 days. So capacity isn't the problem, and
+> 'make the pad bigger' is the wrong fix. It also showed my own design
+> point sat on the lower edge of the window, so I moved the target from
+> 80 to 100 mL.
 >
-> What I'd like to run is three weeks on an autoclave. The strain that
-> exists makes 12.6 mol% 4HB and the target is 16. Everyone assumes
-> that's a yield problem — but a stoichiometric model gives a flat
-> 0.667 carbon yield at *every* 4HB fraction, so there's no yield
-> ceiling to improve. What actually separates them is the process
-> window: 6.6 °C versus 10, and 1.19× the heat. I've written the stop
-> rule both ways, and one branch cancels the strain work."
+> What I'd like to run is four weeks and a kitchen balance. I buy two
+> alginates with different stated compositions, agar, and a polyacrylate
+> comparator, weigh them daily on a pot of dry mix, and measure the
+> fraction of days in the window. I've written the stop rule four ways
+> and the first branch cancels the strain work: if an off-the-shelf pad
+> already works, there's no biology to do. And I haven't set the
+> nutrient limit, because I don't have a source for it."
 
-**Why this works.** It shows you can be wrong in public, that you
-check your own sources, that you know what your tools cannot do, and
-that you designed an experiment that can **end**. Those four things
-separate a student who will be useful in a lab from one who will need
-supervising.
+**Why this works.** It shows you can find your own error before a lab
+does, that you check your own sources, that you know what your tools
+cannot do, and that you designed an experiment that can **end**.
 
-**Have ready:** the before/after numbers, the calibration percentile,
-the flat yield curve, and a one-line answer to *"what would make you
-abandon this?"*
+**Have ready:** the window arithmetic, the centring calculation, the
+stop rule, and a one-line answer to *"what would make you abandon
+this?"*
+
+> Every number in that pitch except the arithmetic is a placeholder
+> until the bench experiment replaces it. Say so out loud.
 
 ---
 
@@ -1502,13 +1585,15 @@ abandon this?"*
 
 | symptom | likely cause | fix |
 |---|---|---|
-| `ModuleNotFoundError: tools` | wrong working directory | run from the repo root |
+| `ModuleNotFoundError: tools` | wrong working directory | run from the repo root, with `uv run` |
 | spec loads with a missing field | validation is advisory | make it `raise` |
-| the model rejects the incumbent | open-cell equation on a closed-cell foam | use `collapse_stress_closed`; it understates by ~3.9× |
-| LP infeasible at every 4HB fraction | transhydrogenase modelled irreversible | make it reversible; do not patch what phase-1 names |
+| a capacity record filed with no medium | the record has no required field | make `medium` mandatory |
+| the release model only shows one curve | no zero-order or power-law form | add them; compare time in window |
+| a null target passed | `CANNOT_EVALUATE` was swallowed | a missing number must stay visible |
+| LP infeasible at every fraction | a cofactor balance modelled irreversible | make it reversible; do not patch what phase-1 names |
 | the ranking looks great | you have not calibrated | calibrate first, always |
 | offset matches ~7% of positions | coincidental alignment | two independent anchors; abort below 0.90 |
-| a residue is alanine and should not be | you are reading a trap mutant (5T6O is C319A) | check `mutated_in_structure` |
+| a residue is not what the paper says | wrong organism, or a trap mutant | check the accession and `mutated_in_structure` |
 | tests fail after you fix something upstream | **working as designed** | rewrite them and say why |
 | HF model download fails | no token, or no disk | check `.hf_token`; ESM-2 650M is ~2.6 GB |
 | Claude Code invents a number | your `CLAUDE.md` is not being followed | ask it to list every constant and label the estimates `conf: low` |
@@ -1519,31 +1604,37 @@ abandon this?"*
 
 | term | meaning |
 |---|---|
-| **4HB** | 4-hydroxybutyrate, the comonomer; P(3HB-co-4HB) is the copolymer |
-| **bead foam vs extrusion foam** | two processes with densities an order of magnitude apart — the distinction that broke v1 |
-| **closed vs open cell** | whether cell walls are intact. Closed cells carry load by face stretching, which dominates at low density |
-| **creep-safe** | the sustained-load requirement, ~3× the transit requirement |
-| **expansion ratio Φ** | solid density ÷ foam density. The cap here needs Φ ≥ 18.7 |
-| **Gibson–Ashby** | the standard scaling laws for cellular solids |
+| **alginate** | a polysaccharide that gels with calcium; the main candidate material here |
+| **M/G ratio** | the proportion of mannuronate (M) to guluronate (G) units in alginate; it changes how the gel behaves |
+| **mannuronan C5-epimerase** | an enzyme that converts mannuronate units to guluronate in the chain: AlgG, AlgE4 |
+| **payload** | mL of water loaded per pad. 80 mL is the minimum, 100 mL the centred design target |
+| **release window** | the allowed delivered rate, 2–3 mL/day: the plant's demand at the bottom, the rot-safe ceiling at the top |
+| **rot-safe** | the ceiling for succulents, 1.5× demand, half the ordinary houseplant ceiling |
+| **Fickian release** | release that grows as the square root of time: fast first, slow later |
+| **zero-order release** | constant-rate release, which is what the plant needs |
+| **time in window** | the fraction of the pad's life the delivered rate is inside the window |
+| **syneresis / weeping** | a gel expelling its water |
+| **EC** | electrical conductivity; a proxy for how salty the released solution is |
+| **soak-and-dry** | the usual way to water a succulent: one soak, then a dry spell |
 | **objective-fidelity gate** | refuse to ship if you scored a property nobody asked about |
 | **namespace gate** | check every imported fact against its primary object; a partial match aborts |
 | **phase-1 LP diagnosis** | finds the cheapest place to patch an infeasibility, **not** the cause |
 | **provenance class** | published-for-this / published-related / model-derived / proposed |
-| **scaffold cliff** | the 4HB fraction above which there is too little crystallinity to hold a cell wall: 16.2–27.4 mol% |
 | **`conf`** | high (primary source checked), med (review), low (unverified hypothesis) |
 
 ---
 
 ## What this tool does not do
 
-- **It does not predict a foam.** It predicts a *window* and tells you
-  where to point an autoclave.
-- **It does not rank variants.** On the arms tested, it refuses to —
-  and the refusal is the result.
-- **It does not know whether the cells survive expansion.**
-  Elongational viscosity coupled to crystallisation over seconds is
-  outside everything here.
-- **It cannot settle PhaC specificity.** That is a wet-lab screen,
-  gated.
+- **It does not predict a pad.** It predicts a *window* and tells you
+  what to weigh on a kitchen balance.
+- **It does not rank variants.** Where the calibration gate fails, it
+  refuses, and the refusal is the result.
+- **It does not know how a real succulent responds.** Root health,
+  species differences and the soak-and-dry cycle are outside everything
+  here until you measure them.
+- **It cannot settle block pattern.** That is a wet-lab screen, gated.
+- **It has no nutrient limit.** `nutrient_solution_ec` is `null` until
+  a sourced value exists.
 - **Every property value is indicative until you replace it with a
   cited measurement.** Do that before showing it to anyone.
