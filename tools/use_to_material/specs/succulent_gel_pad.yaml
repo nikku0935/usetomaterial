@@ -1,0 +1,76 @@
+use: slow-release water-and-nutrient gel pad placed on the soil of an indoor succulent pot (10 cm pot), replacing routine watering and feeding with one pad every 2-4 weeks
+form_factor: flat disc pad that sits on the soil surface
+incumbent: manual watering every 2-3 weeks plus diluted liquid fertiliser about monthly
+
+# Per CLAUDE.md: every target has source + conf + note. No source was supplied
+# for any value, so every source is "none supplied" and every conf is low.
+requirements:
+  - id: water_payload
+    description: water loaded into one pad
+    unit: mL
+    direction: min
+    target: {derived: water_payload}
+    hard: true
+    source: derived in design/requirements_model.py (2.0 mL/day x 28 days / 0.70)
+    conf: low
+    note: derived, not typed. Inputs (demand, efficiency) are unverified assumptions; no external source supplied.
+
+  - id: release_rate
+    description: delivered water per day must stay inside the plant's window
+    unit: mL/day
+    direction: in
+    target: {derived: release_window}
+    hard: true
+    source: derived in design/requirements_model.py (lower = demand, upper = rot-safe ceiling)
+    conf: low
+    note: window [lower, upper]. Upper bound exists because succulent roots rot if kept wet. Factors 1.5x and demand 2.0 are unverified assumptions.
+
+  - id: nutrient_solution_ec
+    description: maximum electrical conductivity of the released nutrient solution, so it cannot salt-burn roots
+    unit: dS/m
+    direction: max
+    target: null
+    hard: true
+    source: none supplied
+    conf: low
+    note: NOT SET. No source or value was supplied, so none is invented. User to supply.
+
+  - id: non_toxic_indoor
+    description: safe around children and pets if touched or chewed
+    unit: pass/fail
+    direction: in
+    target: pass
+    hard: true
+    source: none supplied
+    conf: low
+    note: qualitative requirement from the brief. Which standard or test defines "pass" is not supplied; do not claim compliance without one.
+
+  - id: end_of_life
+    description: breaks down in soil with no persistent microplastic or polymer residue
+    unit: pass/fail
+    direction: in
+    target: pass
+    hard: true
+    source: none supplied
+    conf: low
+    note: qualitative requirement from the brief. No test method or breakdown timescale supplied.
+
+  - id: mold_free_shelf_life
+    description: months a sealed pad stays free of mould before use
+    unit: months
+    direction: min
+    target: null
+    hard: false
+    source: none supplied
+    conf: low
+    note: NOT SET. No value supplied, so none is invented.
+
+  - id: cost_per_pad
+    description: cost of one pad
+    unit: currency per pad
+    direction: max
+    target: null
+    hard: false
+    source: none supplied
+    conf: low
+    note: NOT SET. No value or currency supplied, so none is invented.

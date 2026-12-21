@@ -226,46 +226,62 @@ file prevents most of the errors in this guide.
 
 ## Stage 0 — FRAME
 
-**File you will create:** `tools/use_to_material/spec.py`,
+**Files you will create:** `tools/use_to_material/spec.py`,
 `tools/use_to_material/design/requirements_model.py`,
-`tools/use_to_material/specs/fruit_foam.yaml`
+`tools/use_to_material/specs/succulent_gel_pad.yaml`
+
+> **Heads-up:** Stage 0 now uses the **succulent gel pad** use case.
+> Stages 1 onward in this guide were written around the original
+> *fruit foam* case (EPS, Gibson–Ashby, density caps), so their
+> examples and numbers will not match until they are converted too.
 
 ### What we are doing
 
-Turning a sentence — "protective foam packaging for fresh fruit" —
-into numbered requirements with units, directions, bands and sources.
-And stating, first, **what you are minimising.**
+Turning a sentence — "a gel pad that waters and feeds an indoor
+succulent for 2–4 weeks" — into numbered requirements with units,
+directions, bands and sources. And stating, first, **what you are
+minimising.**
 
 ### How it is done today
 
 The use stays a sentence. Materials get compared against adjectives
-("lightweight", "protective"), and the first hard number appears when
+("slow-release", "gentle"), and the first hard number appears when
 someone needs a figure for a slide.
 
-In v1 of this tool, **both** hard requirements were placeholders
-carrying the literal note *"REPLACE with your own figure"* — and the
-entire verdict was measured against them.
+The pad replaces manual watering every 2–3 weeks plus diluted liquid
+fertiliser about monthly. The risk is the opposite of most plants:
+**succulent roots rot if the soil stays wet**, so a pad that releases
+too fast is worse than no pad. The release rate is a *window* with an
+upper limit, not just a minimum.
+
+Two numbers have to be derived, not typed in. In the first version of
+this tool both were guesses labelled *"REPLACE with your own figure"*:
 
 | requirement | v1 | v2 | where v2 comes from |
 |---|---|---|---|
-| max density | 60 kg/m³ *(guess)* | **66.7 kg/m³** | the insert may add 1% of a 10 kg carton's mass over 1.5 L |
-| compressive stress at 25% strain | 80 kPa *(guess)* | **24.5 kPa** transit, **73.6 kPa** creep-safe | 9 cartons × 10 kg × 2.0 dynamic factor over the bearing area; ×3 for sustained load |
+| water loaded per pad | 60 mL *(guess)* | **80 mL** | 2.0 mL/day × 28 days ÷ 0.70 usable efficiency |
+| max release rate | 3 mL/day *(guess)* | **6 mL/day** ordinary, **3 mL/day** rot-safe | 3.0× plant demand for a normal houseplant, 1.5× for a succulent |
 
-The guessed 80 kPa turned out to be a creep-safe number all along.
+The guessed 3 mL/day turned out to be the rot-safe number all along,
+and the guessed 60 mL covers only 21 days, not 28.
 **Nobody could tell, because nobody had derived it.**
+
+> **Every input above is `conf: low`.** The 2.0 mL/day demand, the 0.70
+> efficiency and the 3.0× / 1.5× factors are assumptions with no source
+> supplied. Replace them with measured values before trusting any
+> verdict.
 
 ### How we do it
 
 A spec is a YAML file that **refuses to load** unless every
 requirement has `id, description, unit, direction, target, hard,
-source, conf`. Then a separate module *derives* the hard numbers from
-physical reasoning, so they can be argued with.
+source, conf, note`. Then a separate module *derives* the hard numbers
+from physical reasoning, so they can be argued with. A target can be
+`null`: a visible gap is safe, an invented number is not.
 
-Also decide the objective now. Here it is **operating cost** —
-cheapest to run, meaning cheap inputs and low heat, not cheap to build.
-A freight-cost derivation was tried **and abandoned**: PHA resin beats
-EPS on cost at *no* density, so cost never becomes the binding term.
-Leaving EPS is a compliance and brand decision, not a cost one. Say so.
+Also decide the objective now. Here it is **how long the pad can leave
+the plant alone safely** — the longest duration that still stays inside
+the release window — not the cheapest pad. Say so.
 
 ### ▶ Paste into Claude Code
 
@@ -280,80 +296,126 @@ failing test, run it, then the code.
    - VALIDATE and raise a clear error if the spec is missing any of:
      top level: use, form_factor, incumbent, requirements
      each requirement: id, description, unit, direction, target, hard,
-                       source, conf
+                       source, conf, note
    - direction must be one of min/max/in; conf one of high/med/low
    - hard_requirements(spec) and candidate_requirements(spec) helpers
+   - a target may be a literal, null (a visible gap, never guessed), or
+     {derived: <name>} resolved from design/requirements_model.py
    The validation is the point: the tool must refuse to rank materials
    against an application that has not been turned into numbers.
 
-2. tools/use_to_material/specs/fruit_foam.yaml
-   use: protective foam insert for fresh fruit in transit and retail
-   incumbent: expanded polystyrene (EPS)
-   7 requirements, 5 of them hard: density, compressive_stress_25pct,
-   humidity_tolerance, food_contact, end_of_life, plus two soft ones.
+2. tools/use_to_material/specs/succulent_gel_pad.yaml
+   use: slow-release water-and-nutrient gel pad placed on the soil of
+        an indoor succulent pot (10 cm pot), replacing routine watering
+        and feeding with one pad every 2-4 weeks
+   form_factor: flat disc pad that sits on the soil surface
+   incumbent: manual watering every 2-3 weeks plus diluted liquid
+              fertiliser about monthly
+   7 requirements, 5 of them hard: water_payload, release_rate,
+   nutrient_solution_ec, non_toxic_indoor, end_of_life, plus two soft
+   ones: mold_free_shelf_life and cost_per_pad.
+   - water_payload (mL per pad) and release_rate (mL/day, direction
+     "in", a window) take their targets from the derived numbers in
+     item 3, not from typed-in values.
+   - nutrient_solution_ec: a maximum for the released nutrient solution
+     so it cannot salt-burn roots.
+   - non_toxic_indoor: safe around children and pets if touched or
+     chewed.
+   - end_of_life: breaks down in the soil with no persistent
+     microplastic or polymer residue.
    Every target gets a source and a conf. Where I have not given you a
    source, write conf: low and say so in the note. Do not invent
-   sources.
+   sources, and do not invent numbers for the nutrient or EC targets:
+   leave them null.
 
 3. tools/use_to_material/design/requirements_model.py
    DERIVE the two hard numbers instead of storing them:
-   - density_cap(): the insert may add 1% of a 10 kg carton's mass
-     over a 1.5 L insert volume -> kg/m3
-   - compressive_requirement(creep_safe=False): 9 cartons stacked,
-     10 kg each, 2.0 dynamic factor for transit, over the bearing
-     area -> kPa. creep_safe=True multiplies by 3 for sustained load.
-   - sensitivity(): show how each answer moves if the stack height,
-     carton mass or dynamic factor changes
+   - water_payload(): a succulent in a 10 cm pot uses 2 mL/day
+     (assumption); the pad must last 28 days; only 70% of the loaded
+     water is usable by the plant (the rest is lost to evaporation or
+     held in the gel) -> mL of water loaded per pad.
+   - release_rate_ceiling(rot_safe=False): the pad must never deliver
+     more than the plant can tolerate. Ordinary houseplant ceiling =
+     3.0 x plant demand (mL/day). rot_safe=True uses 1.5 x for
+     succulents, because constant moisture rots their roots.
+   - release_window(): lower bound = plant demand, upper bound =
+     release_rate_ceiling(rot_safe=True), and check that
+     water_payload x efficiency / duration falls inside it.
+   - sensitivity(): show how each answer moves if the plant demand,
+     pad duration (14, 21 or 28 days) or usable-water efficiency
+     changes by +/-25%.
    - summarise()
    Put the full arithmetic in the docstring so a reader can check it
-   by hand. State in the docstring that v1 used 60 kg/m3 and 80 kPa as
-   GUESSES labelled "REPLACE with your own figure", and that the
-   guessed 80 kPa turns out to be the creep-safe number.
+   by hand (expected: 2 x 28 / 0.7 = 80 mL; ordinary ceiling 6 mL/day;
+   rot-safe ceiling 3 mL/day). State in the docstring that v1 used
+   60 mL per pad and 3 mL/day as GUESSES labelled "REPLACE with your own
+   figure", and that the guessed 3 mL/day turns out to be the rot-safe
+   number. Flag plant demand (2 mL/day) and efficiency (70%) as
+   assumptions with conf: low, to be replaced with measured values.
 
 Then write tests in tests/use_to_material/ that assert: a spec missing
-a `source` field raises; density_cap is within 1% of 66.7; the
-creep-safe requirement is exactly 3x the transit one. Run pytest and
-show me the output.
+a `source` field raises; water_payload is within 1% of 80.0; the
+rot-safe release ceiling is exactly 0.5x the ordinary one. Run pytest
+and show me the output.
 ```
 
 ### What the code does
 
 ```python
 from tools.use_to_material.design import requirements_model as R
-R.density_cap()                                 # 66.67 kg/m3
-R.compressive_requirement(creep_safe=False)     # 24.5 kPa
-R.compressive_requirement(creep_safe=True)      # 73.6 kPa
+R.water_payload()                         # 80.0 mL
+R.release_rate_ceiling(rot_safe=False)    # 6.0 mL/day
+R.release_rate_ceiling(rot_safe=True)     # 3.0 mL/day
+R.release_window()                        # {'lower': 2.0, 'upper': 3.0, ...}
 R.sensitivity()
 ```
 
 ### How to verify your output
 
-1. **Do the arithmetic by hand once.** 1% of 10 kg = 100 g, over
-   1.5 L = 0.0015 m³ → 66.7 kg/m³. If your code disagrees, a unit is
-   wrong.
-2. **Change a premise and watch the answer move.** Drop the stack from
-   9 cartons to 6 and the requirement must fall. If it does not, the
-   number is still stored, not derived.
+1. **Do the arithmetic by hand once.** 2.0 mL/day × 28 days = 56 mL
+   used; ÷ 0.70 usable = 80 mL loaded. If your code disagrees, a unit
+   or a factor is wrong.
+2. **Change a premise and watch the answer move.** Drop the pad life
+   from 28 to 14 days and the payload must fall to 40 mL. Keep the
+   80 mL pad and it would deliver 4 mL/day, above the 3 mL/day
+   ceiling. If nothing moves, the number is still stored, not derived.
 3. **Try to load a spec with a missing `source`.** It must raise.
+4. **Check the design point.** The pad is sized exactly to the plant's
+   demand, so it sits on the *lower* edge of the release window with no
+   margin for under-delivery. That is a finding. Do not hide it.
 
 ### What good looks like
 
 ```
-use: protective foam insert for fresh fruit in transit and retail display
-incumbent: expanded polystyrene (EPS)
-7 requirements, 5 hard: density, compressive_stress_25pct,
-humidity_tolerance, food_contact, end_of_life
+use: slow-release water-and-nutrient gel pad placed on the soil of an
+     indoor succulent pot (10 cm pot)
+incumbent: manual watering every 2-3 weeks plus diluted liquid fertiliser
+7 requirements, 5 hard: water_payload, release_rate,
+nutrient_solution_ec, non_toxic_indoor, end_of_life
 ```
 
-and two hard numbers you can defend to a packaging engineer.
+and a `summarise()` output like this (all inputs `conf: low`):
+
+```
+water_payload              = 80.0 mL
+release ceiling, ordinary  = 6.0 mL/day
+release ceiling, rot-safe  = 3.0 mL/day
+release window             = 2.0 .. 3.0 mL/day (design rate 2.00, inside=True)
+14 days: payload 40.0 mL; 80 mL pad would deliver 4.00 mL/day (EXCEEDS ceiling)
+```
+
+`nutrient_solution_ec`, `mold_free_shelf_life` and `cost_per_pad` are
+`target: null` on purpose. No value was supplied, so none is invented.
 
 ### What failure looks like
 
 | symptom | what went wrong |
 |---|---|
 | a requirement with no `source` loaded fine | validation is advisory; make it raise |
-| the hard numbers are round (60, 80) | they are guesses — the exact failure of v1 |
-| changing the stack height changes nothing | still stored, not derived |
+| the hard numbers are round guesses (60 mL, 3 mL/day) | they are guesses — the exact failure of v1 |
+| changing the pad life changes nothing | still stored, not derived |
+| the release rate has only a minimum | the pad can drown the plant; a succulent needs an upper limit too |
+| a nutrient or EC number appears with no source | it was invented; it should be `null` |
 | no objective stated | it will arrive at Stage 3 and silently change your host |
 | `conf: high` everywhere | you have not been honest |
 
@@ -364,8 +426,11 @@ and two hard numbers you can defend to a packaging engineer.
 | Python, from scratch | [Software Carpentry](https://swcarpentry.github.io/python-novice-inflammation/) · [official tutorial](https://docs.python.org/3/tutorial/) |
 | YAML and config validation | [PyYAML via the Python tutorial on dicts](https://docs.python.org/3/tutorial/datastructures.html) |
 | Test-first development | [pytest: Get Started](https://docs.pytest.org/en/stable/getting-started.html) |
-| Cellular solids and why density drives everything | [DoITPoMS teaching library](https://www.doitpoms.ac.uk/tlplib/index.php) |
-| Compression and density test methods | **ASTM D1621** (compressive properties of rigid cellular plastics) and **ASTM D1622** (density) — search those designations; the standards themselves are paywalled but every method summary cites them |
+
+> The fruit-foam tutorials (cellular solids, ASTM D1621/D1622) were
+> removed because they do not apply here. Hydrogel and
+> controlled-release references for this use case have **not** been
+> sourced yet; add them rather than guessing.
 
 ---
 
