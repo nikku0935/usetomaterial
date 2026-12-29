@@ -112,3 +112,71 @@ def test_pair_or_refuse_refuses_when_a_field_is_missing():
     del rec["geometry"]
     with pytest.raises(R.PairingRefused, match="geometry"):
         R.pair_or_refuse(rec, _rel())
+
+
+# ---------------------------------------------------------------------------
+# Stage 2: window margin and the binding constraint
+# ---------------------------------------------------------------------------
+def test_user_decision_keeps_80_ml_as_the_design_target():
+    """2026-12-29 user decision: 80 mL stays the design target. The centred 100 mL is
+    INFORMATIONAL (margin analysis), not a replacement. The guide's earlier plan to move
+    the target to 100 mL was overruled."""
+    out = R.centred_payload()
+    assert out["design_target_ml"] == pytest.approx(80.0)
+    assert out["design_target_ml"] == pytest.approx(rm.water_payload())
+    assert out["centred_ml"] == pytest.approx(100.0)
+    assert "decision" in out["decision_note"].lower()
+
+
+def test_design_point_has_no_margin_against_starving_but_half_against_the_ceiling():
+    m = R.centred_payload()["margins_at_design"]
+    assert m["starve_margin"] == pytest.approx(0.0, abs=1e-9)
+    assert m["ceiling_margin"] == pytest.approx(0.5)
+    assert m["efficiency_floor"] == pytest.approx(rm.CONSTANTS["usable_efficiency"]["value"])
+    # a 25 % drop in usable efficiency delivers 1.5 mL/day and starves the plant
+    assert m["rate_if_efficiency_drops_25pct"] == pytest.approx(1.5)
+
+
+def test_binding_constraint_is_the_release_shape_for_a_diffusion_pad():
+    out = R.binding_constraint()
+    assert out["binding"] == "RELEASE_SHAPE"
+    assert math.isclose(out["time_in_window_fraction"], 0.139, rel_tol=0.01)
+
+
+def test_once_the_shape_is_fixed_the_zero_margin_binds_next():
+    out = R.binding_constraint(model=R.zero_order())
+    assert out["binding"] == "WINDOW_MARGIN"
+    assert out["time_in_window_fraction"] == pytest.approx(1.0)
+
+
+def test_capacity_is_reported_as_a_thickness_and_never_judged():
+    out = R.binding_constraint()
+    cap = out["capacity"]
+    assert cap["status"] == "NOT_JUDGED"
+    assert math.isclose(cap["disc_thickness_cm"], 80 / (math.pi * 4 ** 2), rel_tol=1e-6)
+    assert math.isclose(cap["disc_thickness_cm"], 1.59, rel_tol=0.01)
+    assert R.DISC_DIAMETER_CM["conf"] == "low" and R.DISC_DIAMETER_CM["note"]
+
+
+def test_nutrient_ec_cannot_be_evaluated_because_its_target_is_null():
+    assert R.binding_constraint()["nutrient_ec"] == "CANNOT_EVALUATE"
+
+
+def test_the_rejected_bigger_pad_argument_is_kept_in_the_module():
+    doc = R.__doc__.lower()
+    assert "bigger pad" in doc and "rejected" in doc
+
+
+def test_a_bigger_diffusion_pad_overshoots_the_ceiling_for_longer():
+    """The rejected 'bigger pad lasts longer' argument, refuted by arithmetic.
+    Doubling a diffusion pad (56 -> 112 mL) doubles day-1 release, quadruples the time spent
+    ABOVE the ceiling (3.11 -> 12.44 days), and its average rate is 4 mL/day, over the 3 mL/day
+    ceiling. (Its in-window FRACTION does rise, to about 55.6 %, which is exactly why the
+    argument is tempting; it gets there by over-delivering.)"""
+    small, big = R.fickian(total_ml=56), R.fickian(total_ml=112)
+    assert R.first_day_release(big) == pytest.approx(2 * R.first_day_release(small))
+    ceiling = rm.release_window()["upper"]
+    assert R.time_at_rate(big, ceiling) == pytest.approx(4 * R.time_at_rate(small, ceiling))
+    assert R.time_at_rate(big, ceiling) == pytest.approx(12.44, rel=0.01)
+    assert big.total_ml / big.duration_days == pytest.approx(4.0)
+    assert big.total_ml / big.duration_days > ceiling

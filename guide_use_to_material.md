@@ -676,7 +676,8 @@ nutrient_solution_ec     CANNOT_EVALUATE (target is null)
 **Files:** `tools/use_to_material/design/release.py` (extended),
 `tools/use_to_material/design/gel_network.py`,
 `tools/use_to_material/design/flux.py`,
-`tools/use_to_material/design/gap.py`
+`tools/use_to_material/design/gap.py`,
+`tools/use_to_material/design/stack.py`
 
 > Make this stage longer, not shorter. It is where a requirement turns
 > into something you can point an experiment at. **Everything here is
@@ -717,16 +718,17 @@ days (Stage 1).
 it delivers exactly the plant's demand, the **lower edge** of the
 window. From the Stage 0 inputs: if usable-water efficiency is 25% lower than
 assumed (0.525), an 80 mL pad delivers 80 × 0.525 ÷ 28 = 1.5 mL/day and
-**starves** the plant. The fix is to
-**centre** the design point in the window:
+**starves** the plant. A pad centred in the window would be:
 
 ```
 centred rate    = (2.0 + 3.0) / 2 = 2.5 mL/day
-centred payload = 2.5 × 28 / 0.70 = 100 mL        (not 80)
+centred payload = 2.5 × 28 / 0.70 = 100 mL
 ```
 
-At 100 mL the pad delivers 2.5 mL/day and keeps ±0.5 mL/day of room
-either way. **80 mL is the minimum. 100 mL is the design target.**
+At 100 mL the pad would deliver 2.5 mL/day with ±0.5 mL/day of room
+either way. **User decision (29 December 2026): 80 mL stays the design
+target.** The 100 mL figure is informational: it shows how little
+margin 80 mL has, and it does not replace the target.
 
 **3. One model-refused check, kept on purpose.** The nutrient limit
 (`nutrient_solution_ec`) has `target: null`, so the tool **cannot
@@ -738,6 +740,32 @@ that branch, never a pass. A missing number you can see is safe.
 > it: capacity was never in doubt, and a bigger diffusion-driven pad is
 > still front-loaded. If that argument is deleted, someone will make the
 > pad bigger and be surprised.
+
+### A proposed fix: stacked sequential pads
+
+User proposal (29 December 2026): instead of one large disc, **stack
+thin pads and consume them one after another**, for example 5 pads each
+lasting 4 days at 10 mL/day (40 mL per pad), 20 days in total. Scoring it
+with `design/stack.py` gives three results, all `conf: low`:
+
+1. **The numbers do not fit the current window.** 5 × 40 mL loaded
+   delivers 7.0 mL/day on average, 2.3× the 3 mL/day ceiling. It fits only
+   if plant demand is **4.67 to 7.0 mL/day**, against the 2 mL/day
+   placeholder, which has no source. Measure the demand before choosing.
+2. **Centring, not stacking, raises the Fickian in-window fraction.** For
+   a layer averaging *a* mL/day the fraction is (*a*/2)² × (1/2² − 1/3²),
+   which does not depend on how long one layer lasts. Five fitted 4-day
+   pads and one fitted 20-day pad both spend 21.7% in the window.
+3. **Stacking does bound each excursion to one layer.** The longest stretch
+   above the ceiling falls from 3.5 to 0.7 days and the longest stretch
+   below the demand from 12.2 to 2.4 days. The sawtooth may resemble
+   repeated small waterings, closer to soak-and-dry than a steady drip.
+   That is a hypothesis, not a measured benefit.
+
+**The key risk is sequencing.** Layers release one at a time only if a
+separator stops water migrating from the wet upper pads into the drier
+lower one, and each separator must itself pass `non_toxic_indoor` and
+`end_of_life`.
 
 ### The window is the overlap of two one-sided conditions
 
@@ -794,10 +822,11 @@ Build Stage 2: invert the requirement down to the molecule, for the
 succulent gel pad.
 
 1. Extend tools/use_to_material/design/release.py
-   - centred_payload(): size the pad for the MIDPOINT of the release
-     window, not its lower edge. payload = midpoint_rate x duration /
-     efficiency = 2.5 x 28 / 0.7 = 100 mL. Report both 80 (minimum) and
-     100 (design target).
+   - centred_payload(): report the margins the 80 mL design target
+     actually has, and for INFORMATION the pad that would sit at the
+     MIDPOINT of the window: midpoint_rate x duration / efficiency =
+     2.5 x 28 / 0.7 = 100 mL. The design target stays 80 mL (a user
+     decision, recorded in the code); 100 mL replaces nothing.
    - binding_constraint(): decide which of RELEASE_SHAPE,
      WINDOW_MARGIN, CAPACITY or NUTRIENT_EC actually separates a
      workable pad from the Fickian one. Capacity is reported as the
@@ -848,8 +877,21 @@ succulent gel pad.
    Do not invent a gap factor: compute it from release.time_in_window
    and mark every input conf: low.
 
+5. tools/use_to_material/design/stack.py
+   Score a STACK of identical sequential pads against the Stage 0
+   window: evaluate(n_pads, pad_days, per_pad_ml, quantity_is, layer)
+   and fit_to_window(n_pads, pad_days). Report the average delivered
+   rate, the factor over the ceiling, the in-window fraction, the
+   longest single stretch above the ceiling and below the demand, and
+   the PLANT DEMAND the design would imply. Score both readings of
+   'per_pad_ml' (water loaded, or water delivered) and both layer
+   shapes (Fickian, zero-order). State the sequencing risk: layers
+   release one at a time only if a separator stops water migrating
+   from wet upper pads into the drier lower one.
+
 Tests: time-in-window for the diffusion model must be 13.9% within 1%;
-centred_payload must be 100 mL within 1%; binding_constraint must return
+centred_payload must report 80 mL as the design target and 100 mL as
+the informational figure; binding_constraint must return
 RELEASE_SHAPE and must return CANNOT_EVALUATE for the nutrient branch;
 weep_sensitivity must return a RANGE (min < max); the flux module must
 close its carbon balance; the flux docstring must contain the phase-1
@@ -865,7 +907,8 @@ uv run pytest tests/use_to_material/test_release.py tests/use_to_material/test_g
 
 1. **Recompute the window numbers by hand.** 3.1 days to fall under
    the ceiling, 7.0 days to fall under the demand, 13.9% of 28.
-2. **Check the centred payload.** 2.5 × 28 ÷ 0.70 = 100 mL.
+2. **Check the margins.** 2.5 × 28 ÷ 0.70 = 100 mL would be centred; the
+   80 mL target has 0% margin before starving and 50% before the ceiling.
 3. **The crosslink result must be a range, not a number.**
 4. **`binding_constraint` must return `RELEASE_SHAPE`.** If it returns
    `CAPACITY`, you are testing a variable that ordinary gels already
@@ -882,7 +925,7 @@ binding_constraint()
 # capacity: 8 cm disc must be ~1.6 cm thick (no pass/fail)
 
 centred_payload()
-# minimum 80 mL · design target 100 mL
+# design target 80 mL (user decision) · centred figure 100 mL (informational)
 ```
 
 ### What failure looks like
@@ -890,7 +933,7 @@ centred_payload()
 | symptom | what went wrong |
 |---|---|
 | the binding constraint is capacity | ordinary gels already hold this much water; you are measuring something settled |
-| the pad is still sized at 80 mL | the design point has no margin; centre it |
+| the margin at 80 mL was never reported | the design point sits on the lower edge of the window; say so, even though the target stays 80 mL |
 | `NUTRIENT_EC` returned a pass | a null target was swallowed; it must be `CANNOT_EVALUATE` |
 | the LP is infeasible everywhere | check cofactor-balance reversibility before trusting phase-1 |
 | phase-1 named a metabolite and you fixed that | it named the cheapest patch, not the cause |
@@ -1491,7 +1534,7 @@ against measured data yet.
 | correction | direction | effect | status |
 |---|---|---|---|
 | release-shape arithmetic corrects "an 80 mL pad lasts 28 days" | 1 → 0 | a diffusion-only pad is in the window 3.9 of 28 days (13.9%) | arithmetic checked |
-| window centring corrects the Stage 0 design point | 2 → 0 | 80 mL minimum → **100 mL** design target | arithmetic checked |
+| window centring would correct the Stage 0 design point | 2 → 0 | 80 mL → 100 mL | **overruled by user decision, 29 December 2026: 80 mL stays**; 100 mL is informational |
 | the incumbent check (soak-and-dry vs constantly damp) | 1 → 0 | an average-rate window cannot tell them apart; candidate new Stage 0 requirement | to be decided; no value supplied |
 | the bench experiment replaces the placeholders | 5 → 0 | 0.70 efficiency, 2.0 mL/day demand → measured | not yet run |
 | calibration corrects the ranking | 4 → 4 | withdrawn if unscoreable | not yet run |
@@ -1508,7 +1551,8 @@ against measured data yet.
 yesterday will fail. That is correct.** Rewrite them around the new
 answer, and leave a comment saying what they used to assert and why it
 changed. For example, the Stage 0 test that pins `water_payload` at 80
-mL will need a comment once the design target becomes 100 mL.
+mL would need a comment if the design target ever moves to 100 mL. (A user
+decision on 29 December 2026 kept it at 80 mL.)
 
 ---
 
@@ -1543,7 +1587,7 @@ and the filter calibration is unchanged.
 | 3 | Stage 1 records table | no capacity can be filed without a medium |
 | 4 | Stage 1 release model, Fickian vs zero-order | 13.9% of life in window, checked by hand |
 | 5 | Stage 1 paired records, incumbent check, material screen | mostly `unknown`, and an honest `CANNOT_EVALUATE` |
-| 6 | Stage 2 window centring, `binding_constraint` | 100 mL design target, and `RELEASE_SHAPE` binding |
+| 6 | Stage 2 margin analysis, `binding_constraint` | 80 mL kept as the target, 100 mL as the informational figure, and `RELEASE_SHAPE` binding |
 | 7 | Stage 2 gel-network window | a crosslink **range**, not a number |
 | 8 | Stage 2 flux LP | a carbon balance that closes, and the phase-1 lesson written down |
 | 9 | Stage 3 accessions, verified by fetch | an empty disagreement list |
@@ -1571,8 +1615,8 @@ Do not open with the answer. Open with a correction.
 > a 3 mL/day rot limit for a succulent, and it's inside the 2–3 mL/day
 > window for 3.9 of 28 days. So capacity isn't the problem, and
 > 'make the pad bigger' is the wrong fix. It also showed my own design
-> point sat on the lower edge of the window, so I moved the target from
-> 80 to 100 mL.
+> point sat on the lower edge of the window, with no margin if usable
+> efficiency drops, and I chose to keep it and say so.
 >
 > What I'd like to run is four weeks and a kitchen balance. I buy two
 > alginates with different stated compositions, agar, and a polyacrylate
@@ -1621,7 +1665,7 @@ this?"*
 | **alginate** | a polysaccharide that gels with calcium; the main candidate material here |
 | **M/G ratio** | the proportion of mannuronate (M) to guluronate (G) units in alginate; it changes how the gel behaves |
 | **mannuronan C5-epimerase** | an enzyme that converts mannuronate units to guluronate in the chain: AlgG, AlgE4 |
-| **payload** | mL of water loaded per pad. 80 mL is the minimum, 100 mL the centred design target |
+| **payload** | mL of water loaded per pad. 80 mL is the design target (a user decision); 100 mL is the window-centred figure, informational only |
 | **release window** | the allowed delivered rate, 2–3 mL/day: the plant's demand at the bottom, the rot-safe ceiling at the top |
 | **rot-safe** | the ceiling for succulents, 1.5× demand, half the ordinary houseplant ceiling |
 | **Fickian release** | release that grows as the square root of time: fast first, slow later |

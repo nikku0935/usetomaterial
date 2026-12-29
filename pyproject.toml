@@ -2,7 +2,10 @@
 name = "use-to-material"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["pyyaml"]
+dependencies = [
+    "pyyaml",
+    "scipy>=1.18.1",
+]
 
 [tool.uv]
 dev-dependencies = ["pytest"]

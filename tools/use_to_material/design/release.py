@@ -37,6 +37,23 @@ THE INCUMBENT CHECK
     damp-all-the-time pad from a soak-and-dry routine. That is a candidate
     back-edge to Stage 0. No value is invented for it.
 
+THE REJECTED ARGUMENT (kept on purpose, do not delete)
+    "Make the pad bigger and it lasts longer." REJECTED by the arithmetic.
+    Capacity was never in doubt (an 8 cm disc holding 80 mL is about 1.6 cm
+    thick). Doubling a diffusion-driven pad (56 -> 112 mL delivered) doubles
+    day-1 release, quadruples the time spent ABOVE the ceiling (3.11 -> 12.44
+    days), and averages 4 mL/day, over the 3 mL/day rot-safe ceiling. Its
+    in-window FRACTION does rise (to about 55.6 %), which is exactly why the
+    argument is tempting; it gets there by over-delivering. A bigger pad is
+    still front-loaded. If this argument is deleted, someone will make the pad
+    bigger and be surprised.
+
+DESIGN TARGET (user decision, 2026-12-29)
+    80 mL stays the design target. Stage 0 sized it to deliver exactly the
+    plant's demand, the LOWER edge of the window. A pad centred in the window
+    would be 100 mL (2.5 x 28 / 0.70). That figure is INFORMATIONAL: it
+    shows how little margin 80 mL has, and it does not replace the target.
+
 All window bounds and the delivered total come from
 design/requirements_model.py. Nothing here is typed in twice.
 """
@@ -207,3 +224,85 @@ def pair_or_refuse(release_record: dict, capacity_record: dict) -> tuple[dict, d
                 "two numbers from two different gels are not one material"
             )
     return release_record, capacity_record
+
+
+# --------------------------------------------------------------------------
+# Stage 2: margin at the design point, and what binds
+# --------------------------------------------------------------------------
+DISC_DIAMETER_CM = {
+    "value": 8, "unit": "cm", "conf": "low",
+    "note": "illustrative pad diameter on a 10 cm pot from the guide text; no pad size supplied",
+}
+PROBE_FRACTION = {
+    "value": 0.25, "conf": "low",
+    "note": "the same +/-25% probe magnitude as requirements_model.sensitivity(); a probe, not a finding",
+}
+DESIGN_DECISION = {
+    "design_target_ml": rm.water_payload(),
+    "note": ("2026-12-29 user decision: 80 mL stays the design target. The centred 100 mL figure "
+             "is informational only."),
+    "conf": "low",
+}
+
+
+def centred_payload() -> dict:
+    """The design target (80 mL, a user decision) and, for information, the pad that would sit
+    in the MIDDLE of the window (100 mL), with the margins the design point actually has."""
+    w = rm.release_window()
+    eff = rm.CONSTANTS["usable_efficiency"]["value"]
+    days = rm.CONSTANTS["duration_days"]["value"]
+    target = rm.water_payload()
+    mid = (w["lower"] + w["upper"]) / 2
+    design_rate = w["design_rate"]
+    return {
+        "design_target_ml": target,
+        "minimum_ml": target,
+        "centred_ml": mid * days / eff,
+        "decision_note": DESIGN_DECISION["note"],
+        "margins_at_design": {
+            "starve_margin": design_rate / w["lower"] - 1.0,
+            "ceiling_margin": w["upper"] / design_rate - 1.0,
+            "efficiency_floor": eff * w["lower"] / design_rate,
+            "rate_if_efficiency_drops_25pct": target * eff * (1 - PROBE_FRACTION["value"]) / days,
+        },
+        "conf": "low",
+        "note": "every input is a Stage 0 placeholder (conf: low)",
+    }
+
+
+def binding_constraint(model: ReleaseModel | None = None) -> dict:
+    """Which constraint separates a workable pad from this one?
+
+    Order of attack: RELEASE_SHAPE first (the pad spends part of its life outside the window),
+    then WINDOW_MARGIN (the design point sits on the lower edge, so any under-delivery starves
+    the plant). CAPACITY is reported as a thickness and never judged: no thickness budget was
+    given. NUTRIENT_EC is CANNOT_EVALUATE because the spec target is null.
+    """
+    from ..spec import load_spec
+
+    model = model or fickian()
+    tw = time_in_window(model)
+    margins = centred_payload()["margins_at_design"]
+    diameter_cm = DISC_DIAMETER_CM["value"]
+    thickness_cm = rm.water_payload() / (math.pi * (diameter_cm / 2) ** 2)
+
+    ec_req = next(r for r in load_spec("succulent_gel_pad")["requirements"]
+                  if r["id"] == "nutrient_solution_ec")
+    nutrient_ec = "CANNOT_EVALUATE" if ec_req["target"] is None else "EVALUABLE"
+
+    ranked = []
+    if tw["fraction"] < 1.0 - 1e-9:
+        ranked.append({"name": "RELEASE_SHAPE", "detail": f"in window {tw['fraction'] * 100:.1f}% of life"})
+    if margins["starve_margin"] <= 1e-9:
+        ranked.append({"name": "WINDOW_MARGIN", "detail": "design point on the lower edge, zero margin"})
+    return {
+        "binding": ranked[0]["name"] if ranked else None,
+        "ranked": ranked,
+        "model": tw["model"],
+        "time_in_window_fraction": tw["fraction"],
+        "capacity": {"status": "NOT_JUDGED", "disc_thickness_cm": thickness_cm,
+                     "disc_diameter_cm": diameter_cm,
+                     "note": "no thickness budget was given, so no pass/fail"},
+        "nutrient_ec": nutrient_ec,
+        "conf": "low",
+    }
