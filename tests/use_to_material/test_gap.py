@@ -45,9 +45,12 @@ def test_only_the_epimerase_routes_are_biological_and_only_the_control_is_proven
     # Stage 2 used to assert: exactly ONE route is biological (epimerase expression) and NOTHING
     # is proven. Stage 3 overturns both: it adds a second biological route (delete or vary the
     # extracellular epimerases) and the seaweed-alginate control, which is proven as a material.
+    # The epimerase-papers pass (2026-12-31) adds a third: epimerising commercial alginate in
+    # vitro with recombinant enzyme, which the literature shows needs no living production strain.
     bio = sorted(r["name"] for r in GAP.ROUTES if r["biological"])
     assert bio == sorted(["tune epimerase expression to set composition",
-                          "delete or vary the extracellular epimerases"])
+                          "delete or vary the extracellular epimerases",
+                          "epimerise commercial alginate in vitro with a recombinant enzyme"])
     proven = [r["name"] for r in GAP.ROUTES if r["proven"] == "proven"]
     assert proven == ["buy seaweed alginate as the control"]
 
@@ -62,6 +65,7 @@ def test_biology_is_not_yet_justified():
 STAGE3_KINDS = {
     "tune epimerase expression to set composition": ("biological", "unproven"),
     "delete or vary the extracellular epimerases": ("biological", "unproven"),
+    "epimerise commercial alginate in vitro with a recombinant enzyme": ("biological", "unproven"),
     "blend commercial alginates to a target composition": ("material", "unproven"),
     "adjust the calcium dose": ("process", "unproven"),
     "rate-limiting skin or barrier": ("architecture", "unproven"),
@@ -98,3 +102,23 @@ def test_biology_is_chosen_by_project_goal_not_shown_necessary():
     assert b["biology_basis"] == "project goal: novel engineering"
     assert b["shown_necessary_by_evidence"] is False
     assert b["control_kept_for"] == "measurement"
+
+
+def test_the_in_vitro_route_cites_the_published_result_without_calling_it_proven_for_the_pad():
+    r = next(x for x in GAP.ROUTES
+             if x["name"] == "epimerise commercial alginate in vitro with a recombinant enzyme")
+    assert r["proven"] == "unproven"                     # proven only for the cited scope, not this pad
+    assert "10.3390/md18110565" in r["published_evidence"]["doi"]
+    assert "32" in r["published_evidence"]["summary"] and "81" in r["published_evidence"]["summary"]
+    assert "not" in r["published_evidence"]["scope"].lower()
+
+
+def test_deleting_epimerases_carries_the_algE7_lyase_caution():
+    r = next(x for x in GAP.ROUTES if x["name"] == "delete or vary the extracellular epimerases")
+    assert "AlgE7" in r["note"] and "lyase" in r["note"]
+
+
+def test_the_epimerase_lever_does_not_need_a_living_production_strain():
+    b = GAP.route_basis()
+    assert b["epimerase_lever_needs_living_strain"] is False
+    assert "in vitro" in b["note"]

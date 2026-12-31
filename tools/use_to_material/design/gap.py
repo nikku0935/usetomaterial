@@ -55,7 +55,20 @@ ROUTES: list[dict] = [
     {"name": "delete or vary the extracellular epimerases", "kind": "biological",
      "biological": True, "proven": "unproven", "control": False,
      "closes": "composition control, by removing or swapping members of the AlgE family",
-     "note": "biological; unproven; the family's block patterns are conf: med until the papers are read"},
+     "note": ("biological; unproven. CAUTION: AlgE7 is both an epimerase and an alginate lyase (Svanem 2001, "
+              "abstract read), so a change in the AlgE family can alter molecular weight, not only composition. "
+              "Block patterns are in design/pathway.py (papers read 2026-12-31)")},
+    {"name": "epimerise commercial alginate in vitro with a recombinant enzyme", "kind": "biological",
+     "biological": True, "proven": "unproven", "control": False,
+     "closes": "composition control, applying the AlgE1/AlgE6 lever to bought alginate with no production strain",
+     "published_evidence": {
+         "doi": "10.3390/md18110565",
+         "summary": ("AlgE1 and AlgE4 raised guluronate from 32% up to 81% in seaweed and P. fluorescens "
+                     "alginates in vitro (Tondervik 2020, abstract read)"),
+         "scope": ("the product studied was low-molecular-weight oligomers for a drug candidate; NOT a gel pad, "
+                   "so this is not evidence that it works for this pad")},
+     "note": ("biological in that the enzyme is made by a microorganism, but no living strain goes into the "
+              "pad. Unproven for this pad: gel strength, release and cost are untested")},
     {"name": "buy seaweed alginate as the control", "kind": "material", "biological": False,
      "proven": "proven", "control": True,
      "proven_scope": "proven as a material (commercial Ca-alginate gels exist); NOT proven for this pad",
@@ -78,7 +91,10 @@ def route_basis() -> dict:
         "biology_basis": "project goal: novel engineering",
         "shown_necessary_by_evidence": False,
         "control_kept_for": "measurement",
+        "epimerase_lever_needs_living_strain": False,
         "note": ("user decision 2026-12-29: novel engineering is acceptable even if the product is not "
                  "novel. The evidence question stays UNDECIDED; the seaweed control stays so an "
-                 "engineered result can be compared with it"),
+                 "engineered result can be compared with it. Published work (Tondervik 2020) applies "
+                 "AlgE1/AlgE4 to commercial alginate in vitro, so the epimerase lever does not require a "
+                 "living production strain; a strain is a choice, not a necessity"),
     }

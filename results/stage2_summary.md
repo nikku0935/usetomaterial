@@ -38,6 +38,7 @@ Gene annotations behind the reactions are unreviewed UniProt entries (conf: med)
 | blend commercial alginates to a target composition | False | unproven |
 | tune epimerase expression to set composition | True | unproven |
 | delete or vary the extracellular epimerases | True | unproven |
+| epimerise commercial alginate in vitro with a recombinant enzyme | True | unproven |
 | buy seaweed alginate as the control | False | proven |
 
 Is biology still justified? **UNDECIDED**: the Stage 5 bench test decides.

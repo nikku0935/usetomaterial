@@ -981,6 +981,29 @@ A simulation (diffusion plus swelling) needs measured diffusion
 coefficients and swelling for this gel, so it belongs after step 1 and
 2, not before.
 
+### Two desk checks done before the bench
+
+**Sourced diffusion inputs** (`design/transport.py`,
+`results/stage2_transport.md`). Gels 2022 (full text read) measured
+K⁺ and NO₃⁻ leaving Ca-alginate beads into stirred deionised water:
+about 5.0 and 7.1 × 10⁻⁶ cm²/s, roughly a quarter to a third of free
+water (`conf: high` for the paper's values, for beads, not a pad). Put
+into the 1.6 cm disc, **most of a diffusible nutrient leaves in days,
+not weeks**: about 5 days to release 90% from one face, and about 5.7×
+to 8× slower diffusion would be needed to last 28 days (`conf: low`,
+an order-of-magnitude check; it says nothing about water delivery).
+The two sources on guluronic acid and diffusion **do not agree** and
+one is confounded, so no direction is claimed.
+
+**Uncertainty sweep** (`design/uncertainty.py`,
+`results/stage2_uncertainty.md`). Every Stage 0 placeholder was moved
+across a range (all ranges `conf: low`, exploration only). One result
+is arithmetic, not a guess: a diffusion-controlled layer sized to
+demand spends at most 25% of its life in the window,
+(1/4)(1 − 1/c²), whatever the demand, duration or efficiency. Across
+the sweep the plant demand moves the answer most, which is why the
+plant pilot comes first in the list above.
+
 ### Tutorials — Stage 2
 
 | topic | link |
@@ -1038,15 +1061,40 @@ not a fact.
 
 **The epimerases are the lever.** Mannuronan C5-epimerases convert
 mannuronate units in the chain to guluronate, which changes how the
-alginate gels with calcium. Which epimerase makes which block pattern
-differs between family members, and reviews flatten it. **Sourcing
-pass finding (`conf: med`, search summaries, none read individually):
-AlgE4 almost exclusively makes alternating MG blocks, whereas AlgE1,
-AlgE2, AlgE5 and AlgE6 make G-blocks** (AlgE6 can also convert MG
-blocks into G-blocks; the sources disagree on G-block length). So
-**AlgE4 is probably the wrong lever if the pad wants G-blocks**, which
-is why AlgE1 and AlgE6 are in the table. Read the original papers
-before choosing an epimerase.
+alginate gels with calcium. The block patterns were first recorded from
+search summaries (`conf: med`). On 2026-12-31 the original papers were
+read through the Europe PMC and NCBI APIs and the claims were upgraded
+to `conf: high`, **only as far as each paper's own text supports, and
+only for in vitro work on poly-M, never as a property of the pad**:
+
+| enzyme | what the papers report | read |
+|---|---|---|
+| AlgE4 | alternating MG blocks; a strict MG-block former, unable to epimerise an M next to a G | full text (Stanisci 2020) + abstract (Campa 2004) |
+| AlgE1 | long G-blocks, the longest of the family: >50 initially on poly-MG (Holtan 2006), and the only one of AlgE1–7 that seems to make very long (>100) G-blocks on poly-M (Aarstad 2019). Two catalytic modules | abstracts |
+| AlgE6 | G-blocks, but shorter, with a broader size distribution than AlgE1 | abstract (Holtan 2006) |
+
+The earlier "sources disagree on G-block length" was two different
+measures (>50 and >100), not a conflict: both say AlgE1 is longest. So
+**AlgE4 is the wrong lever for a G-block target, and AlgE1 is the
+preferred one.**
+
+**A residue the papers name, checked against our sequence.** Stanisci
+2020 identifies position 307 (AlgE6 numbering) as a gatekeeper: Tyr in
+G-block formers, Phe in MG-block formers. Our saved sequences agree:
+AlgE6 Y307, AlgE1 Y307, AlgE4 F307, and the five catalytic residues the
+paper names (Y149, D152, H154, E155, D178) all hold in AlgE6. The paper
+reports that AlgE4 F307Y gains G-block formation only to a minor
+extent, so converting AlgE4 is not an efficient route. These are
+**candidates, none is in use.**
+
+**Two findings that change the plan.** (1) Tøndervik 2020 applied AlgE1
+and AlgE4 to commercial seaweed alginate and to *P. fluorescens*
+mannuronan in vitro and raised guluronate from 32% up to 81%, so the
+epimerase lever does **not require a living production strain**. That
+product was low-molecular-weight oligomers for a drug candidate, not a
+gel pad, so it is not evidence the route works for this pad. (2) AlgE7
+is both an epimerase and an alginate lyase, so changing the AlgE family
+can change molecular weight as well as composition.
 
 Candidate hosts, to be scored (properties are `conf: low` until you
 fetch sources):
@@ -1115,7 +1163,10 @@ Build Stage 3: pathway, genes and hosts, for the succulent gel pad.
    the check is reproducible.
    Do NOT state which AlgE member makes which block pattern as fact:
    record it as conf: med (search summaries) and require the original
-   papers to be read before it is upgraded.
+   papers to be read before it is upgraded. Then READ them (Europe PMC
+   and NCBI APIs), upgrade each claim only as far as the paper's own
+   text supports, scope it to "in vitro, not the pad", and check any
+   residue a paper names against the saved sequence.
 
 2. tools/use_to_material/design/hosts.py
    Rank A. vinelandii, P. aeruginosa, E. coli and seaweed-derived
@@ -1166,8 +1217,10 @@ a plain statement of what it did **not** show. The build gave 196 tests
 passing; a deliberately wrong asserted length made the accession test
 fail, which is the check that the check works.
 
-**Still open after Stage 3:** the AlgE block patterns stay `conf: med`
-until the original papers are read.
+**Still open after Stage 3:** the block patterns rest on abstracts for
+AlgE1 and AlgE6 (full text was read only for Stanisci 2020), and none of
+it is measured on a pad. The bench test (Stage 2 wet-lab section) is
+what turns it into a result.
 
 ### What failure looks like
 

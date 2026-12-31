@@ -7,9 +7,12 @@ protein name and reviewed status. Records are saved so the check is reproducible
 CLAUDE.md grades (high = checked against a primary source or an API this session):
     GENES[...]["conf"] is `high` only because the record was FETCHED on `fetched_on`.
     BLOCK_PATTERN_CLAIMS are `med`: search-result summaries, no original paper read.
-    Which AlgE member makes which block pattern is NOT stated as fact anywhere in this file.
+    BLOCK_PATTERN_CLAIMS were `med` (search summaries) until the original papers were read on
+    2026-12-31; they are now `high` only as far as each cited paper's own text supports, scoped
+    to in vitro work on poly-M and never as a property of the pad.
 
-MUTATIONS: none is in use. The checker exists so that any mutation added later must pass it
+MUTATIONS: none is in use. LITERATURE_RESIDUES (positions the papers name) are checked against
+our own sequences, and CANDIDATE_MUTATIONS are listed but not used. The checker exists so that any mutation added later must pass it
 before it is stored. A partial match is worse than none, so one mismatch aborts the whole list.
 
 Refresh the data:   uv run python -m tools.use_to_material.design.pathway --fetch
@@ -175,40 +178,161 @@ def mutation_status() -> str:
 
 
 # --------------------------------------------------------------------------
-# Block patterns: NOT fact
+# Literature residues: positions the papers name, checked against OUR sequences
 # --------------------------------------------------------------------------
-_CLAIM_NOTE = ("from search-result summaries during the 2026-12-21 sourcing pass; none read "
-               "individually; sources disagree on G-block length. Read the original papers "
-               "before upgrading")
+_STANISCI = {"doi": "10.1021/acsomega.9b04490", "pmid": "32149266", "read": "full_text",
+             "citation": "Stanisci et al. 2020, ACS Omega (open access; full text fetched via NCBI E-utilities, PMC7057702)"}
+_NUMBERING = "AlgE6 A-module numbering (UniProt Q9ZFH0 is 1-based and agrees, checked)"
 
 
-def _claim(pattern: str) -> dict:
-    return {"pattern": pattern, "conf": "med", "verified_via": "search_summary",
-            "papers_read": False, "paper": None, "note": _CLAIM_NOTE}
+def _res(gene, pos, wt, role, role_basis):
+    return {"gene": gene, "position": pos, "wild_type": wt, "role": role, "role_basis": role_basis,
+            "numbering": _NUMBERING, "source": _STANISCI, "conf": "high",
+            "note": ("the residue identity was checked against the saved UniProt sequence; the ROLE is "
+                     "what the paper states (" + role_basis + ")")}
+
+
+LITERATURE_RESIDUES: list[dict] = [
+    _res("algE6", 149, "Y", "catalytic site", "paper defines the catalytic residues, citing its ref 27"),
+    _res("algE6", 152, "D", "catalytic site", "paper defines the catalytic residues, citing its ref 27"),
+    _res("algE6", 154, "H", "catalytic site", "paper defines the catalytic residues, citing its ref 27"),
+    _res("algE6", 155, "E", "catalytic site", "paper defines the catalytic residues, citing its ref 27"),
+    _res("algE6", 178, "D", "catalytic site", "paper defines the catalytic residues, citing its ref 27"),
+    _res("algE6", 307, "Y", "gatekeeper: Tyr in G-block formers", "paper states Y307 is conserved in G-block-forming enzymes"),
+    _res("algE1", 307, "Y", "gatekeeper: Tyr in G-block formers", "same position, same residue, checked in our AlgE1 sequence"),
+    _res("algE4", 307, "F", "gatekeeper: Phe in MG-block formers", "paper states Phe occupies this position in MG-block-forming enzymes"),
+]
+
+_MUT_PROCESS = ("in vitro: recombinant enzyme acting on 13C-labelled poly-M, followed by time-resolved NMR; "
+                "product composition from 1H NMR (Stanisci et al. 2020, Fig. 3B,C)")
+
+# Candidates only. Nothing here is IN USE (MUTATIONS_IN_USE stays empty). Effects are the paper's
+# words; the figure values were not extracted, so no number is stored.
+CANDIDATE_MUTATIONS: list[dict] = [
+    {"gene": "algE6", "position": 307, "wild_type": "Y", "mutant": "F", "in_use": False,
+     "reported_effect": "epimerisation activity, and particularly G-block formation, considerably reduced",
+     "process": _MUT_PROCESS, "source": _STANISCI, "conf": "high",
+     "note": "this is the direction AWAY from a G-block target; it shows Y307 matters, it is not a route"},
+    {"gene": "algE4", "position": 307, "wild_type": "F", "mutant": "Y", "in_use": False,
+     "reported_effect": "gained G-block formation ability, but only to a minor extent",
+     "process": _MUT_PROCESS, "source": _STANISCI, "conf": "high",
+     "note": ("a minor gain, so converting AlgE4 is not an efficient G-block route; AlgE1 and AlgE6 "
+              "carry Y307 natively and are the better levers")},
+]
+
+
+# --------------------------------------------------------------------------
+# Block patterns: read from the papers (2026-12-31), scoped to what they measured
+# --------------------------------------------------------------------------
+_NOT_PAD = ("in vitro, recombinant or purified enzyme acting on poly-M or poly-MG substrate; "
+            "NOT a measurement on the pad and NOT a prediction of its gel behaviour")
+
+
+def _src(doi, pmid, read, cite):
+    return {"doi": doi, "pmid": pmid, "read": read, "citation": cite}
 
 
 BLOCK_PATTERN_CLAIMS: dict[str, dict] = {
-    "algE4": _claim("alternating MG blocks (reported)"),
-    "algE1": _claim("G-blocks (reported)"),
-    "algE6": _claim("G-blocks, and can convert MG blocks to G-blocks (reported)"),
+    "algE4": {
+        "pattern": "alternating (MG) block structures; a strict MG-block former",
+        "conf": "high", "verified_via": "paper_full_text_api", "papers_read": True,
+        "paper": "doi:10.1021/acsomega.9b04490",
+        "sources": [
+            _src("10.1021/acsomega.9b04490", "32149266", "full_text",
+                 "Stanisci 2020: AlgE4 'a strict MG-block former unable to epimerize an M neighboring a G'"),
+            _src("10.1042/bj20031580", "15089747", "abstract",
+                 "Campa 2004: AlgE4 'generates alternating structures', AlgE2 consecutive G stretches"),
+        ],
+        "process": "NMR of epimerised poly-M (Stanisci 2020); hybrid-enzyme time-resolved NMR (Campa 2004)",
+        "scope": _NOT_PAD,
+        "note": "agrees with the 2026-12-21 search summaries; AlgE4 is the wrong lever for a G-block target"},
+    "algE1": {
+        "pattern": "long homopolymeric G-blocks; the longest of the family",
+        "conf": "high", "verified_via": "paper_abstract_api", "papers_read": True,
+        "paper": "doi:10.1042/bj20051804",
+        "sources": [
+            _src("10.1042/bj20051804", "16390328", "abstract",
+                 "Holtan 2006: AlgE1 initially forms only long G-blocks >50 on poly-MG; AlgE6 shorter, broader"),
+            _src("10.1021/acs.biomac.8b01796", "30844259", "abstract",
+                 "Aarstad 2019: only AlgE1 of AlgE1-7 seems to make very long G-blocks (>100) on poly-M"),
+            _src("10.1021/acs.biochem.5c00156", "40549830", "abstract",
+                 "Petersen 2025: AlgE1 has six modules, two catalytic A-modules"),
+        ],
+        "process": ("block length by specific enzyme degradation with size-exclusion chromatography, ESI-MS, "
+                    "HPAEC-PAD, MALDI-MS and NMR (Holtan 2006, as stated in its abstract); Aarstad's methods "
+                    "were not read (abstract only)"),
+        "scope": _NOT_PAD,
+        "note": (">50 and >100 are different measures from different papers, not a conflict: both say "
+                 "AlgE1 gives the longest G-blocks. The earlier 'sources disagree on G-block length' "
+                 "was a difference between these two measures")},
+    "algE6": {
+        "pattern": "G-blocks, but shorter blocks with a broader size distribution than AlgE1",
+        "conf": "high", "verified_via": "paper_abstract_api", "papers_read": True,
+        "paper": "doi:10.1042/bj20051804",
+        "sources": [
+            _src("10.1042/bj20051804", "16390328", "abstract",
+                 "Holtan 2006: AlgE6 gives shorter blocks with a broader block-size distribution than AlgE1"),
+            _src("10.1021/acsomega.9b04490", "32149266", "full_text",
+                 "Stanisci 2020: AlgE6 treated as the G-block former; Y307"),
+        ],
+        "process": ("as for AlgE1 (Holtan 2006 abstract); the paper reports AlgE1, AlgE5 and AlgE6 all "
+                    "condense single M flanked by G"),
+        "scope": _NOT_PAD,
+        "note": "the earlier claim that AlgE6 can convert MG blocks to G-blocks is consistent with this"},
 }
 
 
 def can_upgrade(claim: dict) -> bool:
-    """A claim may be upgraded above `med` only when the original paper is named AND read."""
+    """A claim may be graded above `med` only when the original paper is named AND read."""
     return bool(claim.get("papers_read")) and bool(claim.get("paper"))
 
 
+# --------------------------------------------------------------------------
+# Other findings, abstract level
+# --------------------------------------------------------------------------
+EVIDENCE: dict[str, dict] = {
+    "epimerase_on_commercial_alginate": {
+        "finding": ("AlgE1 and AlgE4 raised guluronate content from 32% up to 81% in alginates from four "
+                    "harvested brown algae and from a pure mannuronan made by a mutant P. fluorescens"),
+        "values": {"g_content_before_pct": 32, "g_content_after_pct_max": 81},
+        "process": ("recombinant A. vinelandii epimerases AlgE1 and AlgE4 acting in vitro on seaweed alginate "
+                    "(Ascophyllum nodosum, Durvillea potatorum, Laminaria hyperborea, Lessonia nigrescens) "
+                    "and on P. fluorescens NCIMB 10525 mannuronan; 1H NMR, HPAEC-PAD, SEC-MALS"),
+        "scope": ("the product studied was low-molecular-weight alginate OLIGOMERS for an antibiotic-"
+                  "potentiation drug candidate; it is NOT a gel pad and says nothing about gel strength "
+                  "or release"),
+        "source": _src("10.3390/md18110565", "33218095", "abstract", "Tondervik et al. 2020, Marine Drugs"),
+        "conf": "high",
+        "note": "shows the epimerase lever can act on commercial alginate in vitro, with no production strain"},
+    "algE7_is_epimerase_and_lyase": {
+        "finding": ("AlgE7 is bifunctional: a mannuronan C-5-epimerase AND an alginate lyase, probably from "
+                    "the same active site"),
+        "process": "biochemical assays on recombinant AlgE7 and hybrids; D152G in AlgE7A abolished almost all of both activities",
+        "scope": "in vitro; relevant to deleting or varying the extracellular epimerases (a lyase cuts the polymer)",
+        "source": _src("10.1074/jbc.m102562200", "11390391", "abstract", "Svanem et al. 2001, J Biol Chem"),
+        "conf": "high",
+        "note": "an AlgE-family change can alter molecular weight, not only composition"},
+    "algE1_two_catalytic_modules": {
+        "finding": ("AlgE1 has six modules, two of them catalytic A-modules; swapping their positions "
+                    "raised the initial rate but reduced the capacity to form long G-blocks"),
+        "process": "inactivated or relocated A-modules in full-length constructs; solution-shape and activity assays",
+        "scope": "in vitro; relevant to any plan to shorten or simplify AlgE1",
+        "source": _src("10.1021/acs.biochem.5c00156", "40549830", "abstract", "Petersen et al. 2025, Biochemistry"),
+        "conf": "high",
+        "note": "long G-blocks seem to need the whole two-site enzyme; a truncation is a risk"},
+}
+
+
 def epimerase_shortlist(target: str = "G-block") -> dict:
-    """Shortlist the epimerase lever for a block-pattern target. conf: med, see the claims."""
+    """Shortlist the epimerase lever for a block-pattern target (papers read 2026-12-31)."""
     if target == "G-block":
-        return {"target": target, "decided": True, "shortlist": ["algE1", "algE6"],
-                "probably_wrong_lever": ["algE4"], "conf": "med",
-                "note": ("AlgE4 is reported to make alternating MG blocks, so probably the wrong "
-                         "lever for a G-block target. " + _CLAIM_NOTE)}
+        return {"target": target, "decided": True, "shortlist": ["algE1", "algE6"], "preferred": "algE1",
+                "probably_wrong_lever": ["algE4"], "conf": "high",
+                "note": ("AlgE1 gives the longest G-blocks, AlgE6 shorter and more varied ones; AlgE4 is a "
+                         "strict MG-block former. All in vitro on poly-M, not measured on a pad")}
     if target == "open":
         return {"target": target, "decided": False, "shortlist": ["algE1", "algE4", "algE6"],
-                "probably_wrong_lever": [], "conf": "med",
+                "preferred": None, "probably_wrong_lever": [], "conf": "high",
                 "note": "target left open until bench gel-strength and swelling data exist"}
     raise ValueError(f"unknown target {target!r}")
 
