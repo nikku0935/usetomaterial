@@ -940,6 +940,47 @@ centred_payload()
 | you built a Flory–Rehner fit | you fitted unpublished parameters and made a guess look rigorous |
 | the failed "bigger pad" argument was deleted | someone will make the pad bigger and be surprised |
 
+### Doing this stage in the wet lab
+
+Each part of Stage 2 has a bench version that measures the number the
+model had to guess. Cheapest and most decisive first:
+
+1. **Release curves.** Cast Ca-alginate discs from commercial alginate
+   (external or internal gelation), load with water and fertiliser,
+   weigh daily on a succulent-style substrate. Plot cumulative release
+   against √t (straight = Fickian) and against t (straight =
+   zero-order); fit the Ritger–Peppas exponent. Compare day-1 release
+   and time in window with the model. Replicates and an uncovered
+   water-only disc as the evaporation control.
+2. **Swelling in fertiliser.** Dry-weigh gel, soak in distilled water
+   and in the real fertiliser at the real EC, weigh to constant mass,
+   across a few calcium doses. Record weeping under a fixed light
+   load. This replaces the dimensionless gel-network scaffold with
+   measured limits.
+3. **Stack test.** Five pads with candidate separators and a tracer in
+   the upper pads; after one pad-period, check whether the tracer
+   reached the lower pads. Pass means each pad delivers its own share
+   on schedule.
+4. **Plant pilot.** A few succulents on pads against hand-watered
+   controls for four weeks: weight, firmness, roots, substrate EC.
+   This replaces the unsourced plant demand, and everything depends on
+   it, so start it first.
+5. **Flux experiments, only if the engineered route survives.**
+   Cultivate *A. vinelandii* on defined glucose, measure alginate per
+   gram of glucose against the model's upper bound, and run a
+   ¹³C-labelled glucose experiment for the real split between routes.
+
+Every measurement enters the spec with `conf: high` and a `note`
+naming the protocol, because CLAUDE.md forbids a performance value
+without its process. When a result overturns a Stage 2 assumption,
+rewrite the old test and say what it used to assert.
+
+**The release simulation waits for this bench data.** The Stage 2
+model is a closed-form calculation, which is enough to find the gap.
+A simulation (diffusion plus swelling) needs measured diffusion
+coefficients and swelling for this gel, so it belongs after step 1 and
+2, not before.
+
 ### Tutorials — Stage 2
 
 | topic | link |
@@ -954,8 +995,11 @@ centred_payload()
 ## Stage 3 — LOCATE
 
 **Files:** `tools/use_to_material/design/pathway.py`,
-`tools/use_to_material/design/hosts.py`,
-`tools/use_to_material/route.py`
+`tools/use_to_material/design/hosts.py`, extended
+`tools/use_to_material/design/gap.py`
+
+(An earlier draft also listed a `route.py`. No prompt below asks for
+it, so it is not part of this stage.)
 
 ### What we are doing
 
@@ -1019,11 +1063,25 @@ from seaweed is a proven, non-biological route to a Ca-alginate pad. It
 is the cheapest way to find out what the pad can do **before any
 fermenter**. Keep it in the file as the de-risking control and say so.
 
-**Weighting biosafety changes the answer.** *P. aeruginosa* drops out
-of a consumer-product ranking on pathogenicity alone, which moves
-*A. vinelandii* ahead. That is Stage 0's objective reaching into
-Stage 3 and changing the result, which is exactly why the objective
-belongs first. The trade is a thinner toolkit.
+**Weighting biosafety changes the answer, but not as first expected.**
+Biosafety is scored twice, for the finished pad and for the fermenter,
+because the pad may contain no live cells. With the `conf: low` scores
+the build used, *P. aeruginosa* falls to last place at the default
+weight and its gap behind *A. vinelandii* widens as the weight rises.
+But *A. vinelandii* already led at weight 0, so biosafety **widens the
+lead and does not flip it**, and at a high weight the seaweed control
+overtakes both. Report what your scores give, not what this paragraph
+expected. A thin toolkit costs points and schedules work; it does not
+remove a host, because **novel engineering is an accepted goal here**
+(user decision, 2026-12-29).
+
+**Why biology is on the list at all.** Stage 2 left "is biology
+needed?" at UNDECIDED, and nothing in Stage 3 changes that. Biology is
+pursued because novel engineering is the project goal, **not because
+evidence shows it is necessary**. The seaweed control stays, for
+measurement: an engineered result means something only next to
+commercial alginate under the same test. `gap.route_basis()` records
+this.
 
 ### Verify every accession against its own record
 
@@ -1062,11 +1120,13 @@ Build Stage 3: pathway, genes and hosts, for the succulent gel pad.
 2. tools/use_to_material/design/hosts.py
    Rank A. vinelandii, P. aeruginosa, E. coli and seaweed-derived
    alginate AGAINST THE STAGE 0 OBJECTIVE. Score composition control,
-   biosafety for a home consumer product, toolkit depth, and whether
-   alginate production is published in it. Show that weighting
-   biosafety makes P. aeruginosa drop out and A. vinelandii move up,
-   and state the trade-off (thinner toolkit). Every score is conf: low
-   unless you fetched a source.
+   biosafety for a home consumer product (scored separately for the
+   pad and for the process), toolkit depth, and whether alginate
+   production is published in it. Show how the order moves with the
+   biosafety weight and report the result honestly, including if it
+   does not flip. State the trade-off (thinner toolkit), and treat a
+   thin toolkit as a cost, not a veto. Every score is conf: low unless
+   you fetched a source.
 
 3. Extend design/gap.py with the mitigation routes for the composition
    gap, each marked biological or not and proven or unproven:
@@ -1099,9 +1159,15 @@ and show me.
 
 ### What good looks like
 
-Six accessions verified, a gap with named mitigations (each labelled
-biological or not), and a host ranking that visibly changes when you
-change the biosafety weight.
+Six accessions verified (zero disagreements), a gap with named
+mitigations (each labelled biological or not, proven or not), a host
+ranking that visibly changes when you change the biosafety weight, and
+a plain statement of what it did **not** show. The build gave 196 tests
+passing; a deliberately wrong asserted length made the accession test
+fail, which is the check that the check works.
+
+**Still open after Stage 3:** the AlgE block patterns stay `conf: med`
+until the original papers are read.
 
 ### What failure looks like
 

@@ -34,8 +34,10 @@ Gene annotations behind the reactions are unreviewed UniProt entries (conf: med)
 |---|---|---|
 | rate-limiting skin or barrier | False | unproven |
 | stacked sequential pads with separators | False | unproven |
-| tune crosslinker dose | False | unproven |
+| adjust the calcium dose | False | unproven |
 | blend commercial alginates to a target composition | False | unproven |
 | tune epimerase expression to set composition | True | unproven |
+| delete or vary the extracellular epimerases | True | unproven |
+| buy seaweed alginate as the control | False | proven |
 
 Is biology still justified? **UNDECIDED**: the Stage 5 bench test decides.

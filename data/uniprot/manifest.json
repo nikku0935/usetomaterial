@@ -1,0 +1,13 @@
+{
+  "fetched_on": "2026-12-29",
+  "source": "UniProt REST API, /uniprotkb/<accession>.json",
+  "accessions": [
+    "P94199",
+    "P94200",
+    "P70805",
+    "Q44493",
+    "Q44494",
+    "Q9ZFH0"
+  ],
+  "user_agent": "use-to-material-tool/0.1"
+}

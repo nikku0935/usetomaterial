@@ -17,4 +17,3 @@ sequence. A partial match is worse than no match and must abort.
 Write the test before the code. When a later stage overturns an
 earlier one, rewrite the old test and leave a comment saying what it
 used to assert and why that changed.
-MD
