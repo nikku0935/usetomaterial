@@ -1004,6 +1004,45 @@ demand spends at most 25% of its life in the window,
 the sweep the plant demand moves the answer most, which is why the
 plant pilot comes first in the list above.
 
+### The speed problem and what slows it (`design/slow_release.py`)
+
+The sourced diffusivity says a 1.6 cm disc empties a diffusible nutrient in about 5 days. A small
+finite-volume simulation of an idealised slab (validated against the Crank series, a tight skin's
+first-order release, the scaling laws and the Higuchi law before use; `conf: low`) sizes seven levers
+to reach 28 days. **Thickness, binding and a denser gel** need roughly a 2.4× thicker disc or a
+5.7× slower gel and leave the release front-loaded. **A skin** or **a sparingly soluble depot**
+alone fix the speed but not the shape. **A depot behind a skin over the whole disc fails**: its Biot
+number is about 1.8, and a derivation shows lasting 28 days and being zero-order cannot both hold at
+disc scale. **Small coated depots dispersed through the gel** fix both: the architecture of a coated
+fertiliser granule, with the gel adding a lag and tail of a few days. It is proven for granules (a
+review, `conf: med`), not for a biodegradable Ca-alginate pad, and no source was found for the
+coating permeability. Stacked sealed pads make it worse (about 20× too fast per pad). The nutrient
+dose is still unsized because the spec has no nutrient demand.
+
+### The one bench test that matters next: coated depots in a disc
+
+The simulation says small coated depots dispersed in the gel are the only lever that fixes both the
+speed and the shape. The cheapest way to test the **mechanism** (not yet a biodegradable product):
+
+1. **Two discs, same alginate, same calcium dose, same total fertiliser dose.**
+   - *Plain:* the fertiliser dissolved in the gel before it sets.
+   - *Depot:* the same dose held in commercial polymer-coated slow-release granules mixed into the
+     alginate before it sets.
+   - *Granule control:* the granules alone, on the same substrate, so you can tell what the gel adds.
+2. **Measure** nutrient (or conductivity) reaching the substrate water daily for about five weeks, at
+   fixed temperature and substrate, with replicates. Record the medium, the temperature, the disc
+   geometry and the process for every value (CLAUDE.md: no performance value without its process).
+3. **Read off two numbers per disc:** the time to release 90% of the dose, and the shape exponent
+   (slope of log released fraction against log time between 10% and 60%). The simulation predicts the
+   plain disc empties in days with an exponent near 0.5 and the depot disc lasts far longer with an
+   exponent near or above 1 (`conf: low`: idealised slab, beads' diffusivity).
+4. **What a result means.** Depot disc much slower and near zero-order: the mechanism works, and the
+   question becomes a biodegradable coating. Not much different from plain: the gel or the granule
+   coating is not behaving as modelled; check granule size against disc thickness first.
+
+Commercial granules are not biodegradable and are not the product. This test asks only whether the
+architecture does what the simulation says.
+
 ### Tutorials — Stage 2
 
 | topic | link |
