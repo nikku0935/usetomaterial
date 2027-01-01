@@ -1,0 +1,46 @@
+# Stage 4, side arm: the block pattern made by AlgE1 (UniProt Q44494).
+# Nothing in this repository can score a protein variant for block pattern.
+name: algE1_pattern
+kind: protein
+description: >
+  AlgE1 is reported to make the longest G-blocks of the AlgE family (papers read 2026-12-31, abstracts).
+objective: none_implemented
+# objective_is_placeholder is the only dishonest line in this file: no scoring code exists for this
+# property, so the objective field names nothing real. No order package may be produced from it.
+objective_is_placeholder: true
+real_objective: >
+  long guluronate blocks (G-blocks) in alginate made in vitro, which sets how the gel behaves with calcium
+sequences:
+  uniprot: Q44494
+  length: 1403
+  fasta: data/uniprot/Q44494.json
+  key: algE1
+structure:
+  status: not_searched
+  cif: null
+  pdb_id: null
+  chain: null
+  numbering_offset: null
+  mutated_in_structure: null
+  note: RCSB was not searched; the structural checks are deferred (see design/protein_arm.py)
+zones: deferred
+background: deferred
+mutations_in_use: []
+calibration:
+  note: two homolog points, none on AlgE1 itself, so fewer than the three the gate needs
+  points:
+    - protein: AlgE6
+      mutation: Y307F
+      position: 307
+      effect: epimerisation and especially G-block formation considerably reduced
+      is_target_protein: false
+      source_doi: 10.1021/acsomega.9b04490
+      process: in vitro, 13C-labelled poly-M, time-resolved NMR; 1H NMR of the product
+    - protein: AlgE4
+      mutation: F307Y
+      position: 307
+      effect: gained G-block formation, but only to a minor extent
+      is_target_protein: false
+      source_doi: 10.1021/acsomega.9b04490
+      process: in vitro, 13C-labelled poly-M, time-resolved NMR; 1H NMR of the product
+mechanisms: []

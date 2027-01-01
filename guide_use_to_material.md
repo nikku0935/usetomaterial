@@ -82,7 +82,7 @@ the second.
 | **1 SELECT** | choose a gel **and its process and medium together** | a capacity with no medium, or a gel with no process, is not a candidate |
 | **2 INVERT** | requirement → release shape → gel network → polymer → enzyme → flux | where the arithmetic finds what actually binds. Make it longer, not shorter |
 | **3 LOCATE** | pathway, genes, host — weighted by stage 0's objective | |
-| **4 DESIGN** | **calibrate, then** filter and rank | note the order. Ranking first and finding afterwards that the filter passes almost everything is the failure this stage prevents |
+| **4 DESIGN** | choose the **release architecture**, **calibrating before ranking**; protein work is a side arm | note the order. Ranking first and finding afterwards that the filter passes almost everything is the failure this stage prevents |
 | **5 COMMIT** | a decisive experiment, stop rule written **first** | |
 
 ---
@@ -1286,8 +1286,9 @@ what turns it into a result.
 
 ## Stage 4 — DESIGN
 
-**Files:** `targets/*.yaml`, `src/objectives.py`,
-`src/structure_zones.py`, and the scoring arms
+**Files:** `targets/release_architecture.yaml`, `targets/algE1_pattern.yaml`,
+`tools/use_to_material/design/calibration.py`, `targets.py`,
+`architecture.py`, `protein_arm.py`
 
 > **Note the order: calibrate, *then* rank.** Ranking first and
 > discovering afterwards that the filter passes almost everything is the
@@ -1295,158 +1296,197 @@ what turns it into a result.
 
 ### What we are doing
 
-Taking a protein target, checking whether anything we own can actually
-score the property we care about, and only then producing a shortlist.
+Choosing **how the pad holds and releases its nutrient**, checking
+first whether anything we own can actually score what matters, and only
+then producing a shortlist. If nothing can, the honest output is a
+**design space and a bench test**, not a ranking.
 
 ### How it is done today
 
-Run a stability predictor, take the top 20, order them. The objective
-is never written down because the tool implies it, and the filter is
+Pick the architecture that sounds right, or run a predictor and take
+the top few. The objective is never written down, and the filter is
 never calibrated because there is nothing obvious to calibrate against.
 
-### Two arms for the same enzyme, with different real objectives
+### Why this stage changed shape
 
-The enzyme is the epimerase AlgE4 (Q44493). Two different things could
-be asked of it:
+The first version of this guide made Stage 4 a protein-design stage for
+the epimerase AlgE4. Stages 2 and 3 overturned that:
+
+- The papers say AlgE4 is probably the wrong lever for a G-block target,
+  and AlgE1 is the preferred one.
+- The biggest open problem is not the enzyme, it is **speed**. At the
+  sourced diffusivity a 1.6 cm disc empties a diffusible nutrient in
+  about 5 days, not 28 (Stage 2, `design/transport.py`), and the
+  simulation in `design/slow_release.py` shows only **small coated
+  depots dispersed in the gel** fix both the speed and the shape.
+
+So the main arm is **release architecture**. The protein work is a
+**side arm**, kept because it is the only place a calibration rule can
+be applied to a biological variable.
+
+### Two arms, with different real objectives
 
 | arm | real objective | what our code can score | expected verdict |
 |---|---|---|---|
-| **`algE4_stability`** | an enzyme that survives the process, if you modify seaweed alginate *in vitro* with recombinant epimerase instead of fermenting | stability | **decided by the calibration gate, not assumed** |
-| **`algE4_pattern`** | the **block pattern** it produces, which sets the gel's behaviour | nothing: only stability is implemented | **do not order** unless the objective-fidelity gate is satisfied |
+| **`release_architecture`** (main) | a succulent left alone 28 days inside the water window, safe EC, non-toxic, degradable, affordable | how fast (t90) and in what shape a **diffusible nutrient** leaves an idealised slab | **UNSCOREABLE**: no independent measured release curve |
+| **`algE1_pattern`** (side) | long G-blocks in alginate made in vitro | nothing: no code scores block pattern | **UNSCOREABLE**: two homolog points, need three |
 
-The second arm is the dishonest one. `src/objectives.py` implements
-`stability` only. So `algE4_pattern.yaml` must carry `objective:
-stability` with `objective_is_placeholder: true`, a `real_objective`
-field naming the block pattern, and a comment calling it *"the only
-dishonest line in this file"*. Without that flag it would ship an order
-package scoring variants for a property nobody asked about.
+Both carry `objective_is_placeholder: true`, a `real_objective`, and a
+comment calling it *"the only dishonest line in this file"*. Without
+the flag each would ship an order package scoring a property nobody
+asked about.
 
-### The calibration gate
+### The calibration gate, applied
 
-Before any ranking, take the **published mutations known to change this
-property**, score **all** possible single substitutions, and report
-what fraction the filter passes and what percentile the published
-winners land in.
+A hard gate, not a warning. Before any ranking:
 
-> **I have not searched the literature for AlgE4 calibration data and
-> make no claim about what it contains.** If fewer than about three
-> calibration points exist, or the honest threshold passes more than 90%
-> of everything, the arm is **unscoreable**: emit a **design space**, not
-> a ranking. That is a valid result, and a likely one.
+- at least about **3 calibration points** (published results the filter
+  should reproduce), and
+- a filter that does **not pass more than 90%** of everything.
 
-Why a ranking can still mislead when it looks fine: a sequence model
-separates damaging from harmless *on average*, and fails exactly where
-engineering is interesting, at conserved functional positions, where a
-substitution damages the natural function and helps the engineered one.
+Fail either and the arm is `UNSCOREABLE`: it emits a **design space**,
+and `order_package()` raises. The release-architecture arm has **zero**
+independent measured release curves: the diffusivity is an *input*
+(beads in stirred water, Gels 2022), not a *validation* of the disc, and
+checking the numerical scheme against analytic results checks the code,
+not the physics. So it is `UNSCOREABLE`, **and that is the right
+answer today**. The screen itself still discriminates (it passes about
+a third of the design-space cells), which is what the second test of
+the gate checks.
 
-### Structural checks worth planning for
+### What the design space says (simulation, `conf: low`)
 
-- **A mutant in the coordinate file.** Before reading any residue
-  identity off a structure, check the entry for engineered mutations.
-  In the earlier project a structure was a catalytic-nucleophile trap
-  mutant, and any pipeline reading residues from it believed the wild
-  type had the wrong residue at the active site. Use `mutated_in_structure`
-  to say so, in capitals.
-- **Missing structure.** Record how much of the protein is in **no**
-  crystal structure. AlgE4 has more than one module, so a partial
-  structure is plausible *(conf: low, check the entry)*, and a third of
-  a protein that was never structurally screened is a finding.
-- **The gate hole.** An exclusion zone must protect a residue from
-  being **recruited as a designed bonding partner**, not only from being
-  mutated. Epimerases of this family use calcium, so compute a metal
-  zone from the coordinates, not from a derived table.
+Every lever was sized to reach 28 days, so their release times match by
+construction; **shape and side effects** are what separate them.
+The design space for small coated depots, across the uncertain
+diffusivity (0.25× to 4× the bead value):
+
+- a plain disc's release time moves **16×** across that range, never
+  reaching the target band;
+- a depot disc's moves about **1.4×** (about 27 to 38 days), because the
+  coating sets the rate and the gel adds only a lag;
+- at the bead diffusivity, depletion times of about 25 to 35 days pass.
+
+That robustness, not the absolute number, is the useful result: the
+depot design is insensitive to the one input we know least well.
+
+### The bench test that supplies the missing calibration point
+
+Three arms (plain disc, depot disc, granule control), daily nutrient or
+conductivity for about five weeks. It is written up in Stage 2, "The one
+bench test that matters next". **Mechanism supported if** the depot
+disc's t90 is longer than the plain disc's *and* its shape exponent is
+higher, with replicates. That is the first independent calibration
+point, and the only thing that moves this arm out of `UNSCOREABLE`.
+
+### The side arm: the AlgE1 block pattern
+
+- **Protect** the catalytic residues Y149, D152, H154, E155 and D178
+  (AlgE6 numbering, **checked against the AlgE1 sequence**: AlgE1's
+  first A-module shares it at these positions).
+- **Position 307** is the only calibrated position: tyrosine in G-block
+  formers, phenylalanine in MG-block formers. AlgE1 is **already**
+  tyrosine there, so the AlgE4 F307Y gain does not apply to it.
+- Two homolog calibration points (AlgE6 Y307F, AlgE4 F307Y), none on
+  AlgE1 itself: **fewer than three, `UNSCOREABLE`**. The output is a
+  design space, and it recommends **no single substitution**.
+- **Deferred, not skipped** (each is recorded in `deferred()`): an RCSB
+  structure search, the mutant-in-the-coordinate-file check (a
+  trap-mutant entry would make a pipeline believe the wild type has the
+  wrong active-site residue), the fraction of the protein in no
+  structure (AlgE1 has six modules), a metal zone computed from
+  coordinates (the family is calcium dependent, and an excluded residue
+  must also be excluded from being recruited as a designed bonding
+  *partner*), and a language model.
 
 ### The optional extension: a genomic language model
 
 If you want to add Evo 2 (see the NVIDIA step in *Accounts*), it
-belongs **here** and it belongs behind the same calibration gate. Do
-not add it to get a second opinion from a bigger model; add it only if
-you can state what it would take for it to be *wrong*.
+belongs **on the side arm only**, behind the same gate. Do not add it
+to get a second opinion from a bigger model; add it only if you can
+state what it would take for it to be *wrong*.
 
 ### ▶ Paste into Claude Code
 
 ```text
 Read CLAUDE.md. Continue the use-to-material tool. Test-first.
 
-Build Stage 4: calibrate BEFORE you rank.
+Build Stage 4: calibrate BEFORE you rank. Main arm: release
+architecture. Side arm: AlgE1 block pattern.
 
-1. A target YAML per protein arm, in targets/ -- algE4_stability.yaml
-   and algE4_pattern.yaml for AlgE4 (UniProt Q44493) -- carrying:
-   name, description, objective, objective_is_placeholder,
-   real_objective, sequences (fasta + key), structure (cif, pdb_id,
-   chain, numbering_offset, min_identity, catalytic_residues,
-   annotated_sites, mutated_in_structure), zones, background,
-   calibration mutations, mechanisms.
-
+1. targets/release_architecture.yaml and targets/algE1_pattern.yaml
+   plus design/targets.py (load_target, validate). Each carries name,
+   kind, description, objective, objective_is_placeholder,
+   real_objective, calibration, and the kind-specific keys.
    RULES, and they matter more than the schema:
    - If our scoring code cannot optimise the real objective, set
-     objective_is_placeholder: true and write real_objective. Say in
-     a comment that this is the dishonest line in the file.
-   - DERIVE numbering_offset by aligning the PDB SEQRES against the
-     UniProt sequence AND confirming against the UniProt Chain
-     feature. Two independent anchors. Abort below 0.90 identity.
-   - If a structure is a mutant, say so in capitals. Find structures by
-     searching RCSB with the UniProt accession, and check each entry
-     for engineered mutations.
-   - Record how much of the protein has NO structure at all.
-   - Do not invent calibration mutations. If you cannot find published
-     ones, leave the list empty and say so.
+     objective_is_placeholder: true, write real_objective, and say in
+     a comment that this is "the only dishonest line in this file".
+   - A placeholder with no real_objective must be refused.
+   - The architecture arm lists what it scores and what it does not
+     (water window, nutrient dose, toxicity, end of life, cost).
+   - Do not invent calibration points. List the published ones and say
+     which are on the target protein and which are homologs.
 
-2. A calibration module that, before any ranking:
-   - loads the published mutations known to change this property
-   - scores ALL possible single substitutions
-   - reports what fraction of substitutions the filter passes, and
-     what percentile the published winners land in
-   - if the pass rate is above 90%, or there are fewer than ~3
-     calibration points, declare the arm UNSCOREABLE and emit a
-     DESIGN SPACE instead of a ranking. Make this a hard gate, not a
-     warning.
+2. design/calibration.py: a HARD gate. calibration_gate(n_points,
+   pass_rate) returns UNSCOREABLE (emit "design_space") with fewer than
+   3 points, a pass rate above 90%, or a pass rate never computed.
+   order_package() must RAISE for a placeholder objective and for any
+   UNSCOREABLE arm. Also derive_offset(record, anchors): derive a
+   numbering offset from at least two anchors, and ABORT on a partial
+   match, no match, or an ambiguous match. Add percentile_of().
 
-3. A zone module that computes exclusion zones from the coordinates
-   (metal, substrate, interface, reach radii) and reads residue
-   identities from the COORDINATE file, not from a derived CSV.
-   Known hole to close: an excluded residue must ALSO be excluded
-   from being recruited as a designed bonding PARTNER, not only from
-   being mutated.
+3. design/architecture.py: list the candidate architectures from the
+   Stage 2 simulation plus the baseline and the stack; state what each
+   scores and does not; compute the screen pass rate over a grid of
+   (diffusivity multiplier x depletion time); emit the design space and
+   the robustness to the diffusivity; emit the bench spec. It must say
+   UNSCOREABLE and NOT rank.
 
-Tests: a target with objective_is_placeholder must not produce an
-order package; a filter passing >90% must return UNSCOREABLE; fewer
-than 3 calibration points must return UNSCOREABLE; a deliberately wrong
-numbering offset must abort rather than return a partial match. Run
+4. design/protein_arm.py: protected residues VERIFIED against the AlgE1
+   sequence (abort on mismatch), the position of interest, the homolog
+   calibration points, the gate, a design space with no ranking, and a
+   deferred() list naming every structural check not done.
+
+Tests: a placeholder target must not produce an order package; a filter
+passing more than 90% must return UNSCOREABLE; fewer than 3 points must
+return UNSCOREABLE; a deliberately wrong numbering offset must abort
+rather than return a partial match; the architecture arm must be
+UNSCOREABLE with zero measured curves; a plain disc's release time must
+move far more than a depot disc's across the diffusivity range. Run
 pytest and show me.
 ```
 
 ### How to verify your output
 
-1. **Calibrate before you look at any ranking.** If you read the
-   ranking first you will believe it.
+1. **Calibrate before you look at any ranking.** If you read a ranking
+   first you will believe it. Here there is none, by design.
 2. **Check the pass rate.** Above 90% means the filter is not
-   filtering.
-3. **Check where a published winner lands.** If it is in the bottom
-   decile, your model cannot see what you are trying to do, and that
-   is a *finding*, not a bug.
-4. **Run your exclusion zones against your own designs.** If the zone
-   would have forbidden a mutation that is known to work, say so.
-5. **Check `algE4_pattern` is flagged as a placeholder** and produced no
-   order package.
+   filtering. Ours passes about a third.
+3. **Try to order.** `order_package()` must raise for both arms.
+4. **Break a number on purpose.** Shift the numbering offset; it must
+   abort, not return a partial match.
+5. **Read what was not scored.** The report must list water window,
+   dose, toxicity, end of life and cost as unscored.
 
 ### What good looks like
 
-An arm that **refuses to produce a ranking** and emits a design space
-instead, plus a one-line explanation a supervisor can check. And one
-arm clearly marked as scoring the wrong property.
+Both arms `UNSCOREABLE` with the reasons stated, a design space instead
+of a ranking, a robustness number for the input you know least, a bench
+test that would supply the missing calibration point, and a list of
+structural checks marked deferred, not done.
 
 ### What failure looks like
 
 | symptom | what went wrong |
 |---|---|
-| a confident top-20 list | you did not calibrate |
-| calibration mutations that are not cited | they were invented; leave the list empty |
-| the filter passes over 90% and you ranked anyway | the threshold is decorative |
-| `algE4_pattern` produced an order package | the objective-fidelity gate was skipped |
-| residue identities read off a derived CSV | read the coordinates |
-| 98% structure identity accepted silently | that 2% may be the catalytic residue |
-| a designed salt bridge forms intra-chain | the partner was never excluded: the gate hole |
+| a ranked list of architectures | the gate was skipped; nothing was calibrated |
+| `objective_is_placeholder: false` on either arm | the code does not score the real objective; this is the dishonest line hidden |
+| the release times of the levers were read as a ranking | they were sized to 28 days, so they match by construction |
+| the simulation validated against its own input diffusivity | that checks nothing; the input is not an independent curve |
+| an accession or offset taken from a paper without deriving it | the five-of-eight error |
+| the structural checks silently dropped | they must be listed as deferred, with the reason |
+| an order package for the side arm | two homolog points and no scoring code cannot order anything |
 
 ### Tutorials — Stage 4
 
@@ -1750,7 +1790,7 @@ and the filter calibration is unchanged.
 | 8 | Stage 2 flux LP | a carbon balance that closes, and the phase-1 lesson written down |
 | 9 | Stage 3 accessions, verified by fetch | an empty disagreement list |
 | 10 | Stage 3 hosts weighted by biosafety | the ranking changes when the weight changes |
-| 11 | Stage 4 targets, offsets derived twice | placeholder flags set honestly |
+| 11 | Stage 4 targets, offsets derived from the sequence | placeholder flags set honestly |
 | 12 | Stage 4 **calibration** | `UNSCOREABLE` is an acceptable answer |
 | 13 | Stage 5 stop rule, all branches, then the order package | an experiment that can end |
 | 14 | the write-up and the supervisor conversation | below |

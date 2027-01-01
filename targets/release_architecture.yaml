@@ -1,0 +1,39 @@
+# Stage 4, main arm: the release ARCHITECTURE of the pad (not a protein).
+# The simulation (design/slow_release.py) scores how fast and in what shape a diffusible nutrient leaves
+# an idealised slab. It does NOT score what the pad is for.
+name: release_architecture
+kind: architecture
+description: >
+  Choose how the pad holds and releases nutrient so that it lasts about 28 days: plain disc, thicker disc,
+  skin, sparingly soluble depot, depot behind a skin, small coated depots dispersed in the gel, stack of pads.
+objective: nutrient_release_speed_and_shape
+# objective_is_placeholder is the only dishonest line in this file: it says the code scores a different
+# property from the one that matters, so no order package may be produced from it.
+objective_is_placeholder: true
+real_objective: >
+  a succulent left alone for 28 days inside the water-delivery window, with nutrient delivered at a safe EC,
+  from a material that is non-toxic indoors and degrades at end of life, at an acceptable cost
+scored:
+  - release_t90_days
+  - release_shape_exponent
+not_scored:
+  - water_delivery_window
+  - nutrient_dose
+  - toxicity_indoor
+  - end_of_life
+  - cost
+calibration:
+  independent_measured_release_curves: 0
+  note: >
+    The diffusivity (Gels 2022) is an INPUT from beads in stirred water, not a validation of the disc. The
+    numerical scheme was validated against analytic results, which checks the code, not the physics.
+candidates:
+  - plain disc (baseline)
+  - thicker disc
+  - skin only
+  - sparingly soluble depot
+  - depot behind a skin (one slab)
+  - small coated depots dispersed in the gel
+  - stack of sealed pads
+simulation: tools/use_to_material/design/slow_release.py
+bench_test: guide Stage 2, "The one bench test that matters next"
